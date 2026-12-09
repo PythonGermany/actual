@@ -255,7 +255,7 @@ export function ExperimentalFeatures() {
         <Trans>Monte Carlo Analysis Report</Trans>
       </FeatureToggle>
       <FeatureToggle flag="germanCapitalTaxReport">
-        <Trans>German capital tax widget</Trans>
+        <Trans>German Capital Tax Widget</Trans>
       </FeatureToggle>
       {showServerPrefs && (
         <ServerFeatureToggle

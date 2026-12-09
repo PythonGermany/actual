@@ -136,7 +136,7 @@ export function CapitalTaxPositionsTable({
       style={{ color: theme.pageTextSubdued, fontSize: 13 }}
       title={t('Only accumulating ETFs get a Vorabpauschale.')}
     >
-      <Trans>No Vorabpauschale</Trans>
+      <Trans>No VAP</Trans>
     </Text>
   );
 
@@ -492,7 +492,7 @@ export function CapitalTaxPositionsTable({
                     <View
                       style={
                         column.isInput
-                          ? { width: NARROW_INPUT_WIDTH }
+                          ? { width: NARROW_INPUT_WIDTH, textAlign: 'right' }
                           : { flex: 1, minWidth: 0, textAlign: 'right' }
                       }
                     >

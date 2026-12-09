@@ -1,3 +1,4 @@
+import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import * as undici from 'undici';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,8 +12,16 @@ vi.mock('undici', async importOriginal => ({
 }));
 
 vi.mock('./util/middlewares', () => ({
-  requestLoggerMiddleware: (_req, _res, next) => next(),
-  validateSessionMiddleware: (req, res, next) => {
+  requestLoggerMiddleware: (
+    _req: Request,
+    _res: Response,
+    next: NextFunction,
+  ) => next(),
+  validateSessionMiddleware: (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
     if (req.get('X-Actual-Token') !== 'valid') {
       res.status(401).send({ status: 'error', reason: 'unauthorized' });
       return;
@@ -27,7 +36,9 @@ vi.mock('./util/ssrf', () => ({
 }));
 
 vi.mock('express-rate-limit', () => ({
-  default: vi.fn(() => (_req, _res, next) => next()),
+  default: vi.fn(
+    () => (_req: Request, _res: Response, next: NextFunction) => next(),
+  ),
 }));
 
 const URL = 'https://quotes.example/api/IE00EXAMPLE1';

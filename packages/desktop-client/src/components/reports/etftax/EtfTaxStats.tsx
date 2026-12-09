@@ -32,7 +32,8 @@ export function EtfTaxStats({
 }: EtfTaxStatsProps) {
   const { t } = useTranslation();
   const hasPrices = summary.positionCount > summary.unpricedCount;
-  const hasProjection = summary.positionCount > summary.missingStartPriceCount;
+  const hasProjection =
+    summary.vapPositionCount > summary.missingStartPriceCount;
   const basiszinsPercent = `${(vapYear.basiszins * 100).toFixed(2)}%`;
 
   const tile = (label: ReactNode, value: ReactNode) => (

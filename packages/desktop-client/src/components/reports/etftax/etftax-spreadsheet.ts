@@ -6,7 +6,7 @@ import { runAll } from '#components/reports/util';
 import type { useSpreadsheet } from '#hooks/useSpreadsheet';
 
 import { compileNotePatterns, DEFAULT_NOTE_PATTERNS } from './etftax';
-import type { BookedVap, NotePatterns, TxnRow } from './etftax';
+import type { BookedVap, NotePatterns, PositionType, TxnRow } from './etftax';
 import { computeEtfTax } from './etftax-positions';
 import type { EtfTaxData } from './etftax-positions';
 import type { LivePricesConfig } from './useLivePrices';
@@ -42,6 +42,7 @@ export function createEtfTaxSpreadsheet({
   tradePattern,
   vapBooked,
   startPricesByYear,
+  positionTypes,
 }: Omit<EtfTaxConfig, 'basiszinsOverride'> & {
   prices: Record<string, number>;
   startPrices: Record<string, number>;
@@ -51,6 +52,8 @@ export function createEtfTaxSpreadsheet({
   vapBooked: Record<string, BookedVap>;
   /** Saved start prices of all years, for the estimates of booked years. */
   startPricesByYear: Record<string, Record<string, number>>;
+  /** Position type per ISIN; unset ISINs are accumulating ETFs. */
+  positionTypes: Record<string, PositionType>;
   /**
    * Not read: the query runs once per data function, so passing a new value
    * (e.g. after booking a sale) makes the caller create a new one.
@@ -75,6 +78,7 @@ export function createEtfTaxSpreadsheet({
         basiszinsOverrides,
         vapBooked,
         startPricesByYear,
+        positionTypes,
       });
 
     if ('error' in compiled) {

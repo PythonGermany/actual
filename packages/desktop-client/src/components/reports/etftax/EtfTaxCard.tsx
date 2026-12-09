@@ -18,7 +18,8 @@ import { ReportCardName } from '#components/reports/ReportCardName';
 import { useReport } from '#components/reports/useReport';
 import { useFormat } from '#hooks/useFormat';
 
-import { DEFAULT_TAX_RATE, yearOf } from './etftax';
+import { DEFAULT_TAX_RATE, hasVap, positionTypeOf, yearOf } from './etftax';
+import type { PositionType } from './etftax';
 import { summarizePositions } from './etftax-positions';
 import type { EtfTaxData } from './etftax-positions';
 import { createEtfTaxSpreadsheet } from './etftax-spreadsheet';
@@ -33,6 +34,7 @@ import { useLivePrices, useLiveStartPrices } from './useLivePrices';
 
 const EMPTY_IDS: string[] = [];
 const EMPTY_PRICES: Record<string, number> = {};
+const EMPTY_POSITION_TYPES: Record<string, PositionType> = {};
 
 type EtfTaxCardProps = {
   widgetId: string;
@@ -70,8 +72,13 @@ export function EtfTaxCard({
   // for its ISINs, which must not drop out in between.
   const [data, setData] = useState<EtfTaxData | null>(null);
   const heldIsins = [...new Set(data?.positions.map(p => p.isin) ?? [])];
+  const positionTypes = meta?.positionTypes ?? EMPTY_POSITION_TYPES;
+  // Start prices only matter for positions with a Vorabpauschale.
+  const vapIsins = heldIsins.filter(isin =>
+    hasVap(positionTypeOf(isin, positionTypes)),
+  );
   const live = useLivePrices(heldIsins, meta?.livePrices);
-  const liveStart = useLiveStartPrices(heldIsins, meta?.livePrices, taxYear);
+  const liveStart = useLiveStartPrices(vapIsins, meta?.livePrices, taxYear);
 
   const params = useMemo(
     () =>
@@ -86,6 +93,7 @@ export function EtfTaxCard({
         tradePattern,
         vapBooked: meta?.vapBooked ?? {},
         startPricesByYear: startPricesByYearOf(meta),
+        positionTypes,
       }),
     [
       accountIds,
@@ -97,6 +105,7 @@ export function EtfTaxCard({
       liveStart.prices,
       meta,
       tradePattern,
+      positionTypes,
     ],
   );
   const freshData = useReport<EtfTaxData>('etf_tax', params);
@@ -109,7 +118,8 @@ export function EtfTaxCard({
   const summary =
     data && !data.patternError ? summarizePositions(data.positions) : null;
   const hasProjection =
-    summary !== null && summary.positionCount > summary.missingStartPriceCount;
+    summary !== null &&
+    summary.vapPositionCount > summary.missingStartPriceCount;
 
   return (
     <ReportCard

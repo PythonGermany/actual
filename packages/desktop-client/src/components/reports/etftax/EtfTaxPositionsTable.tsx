@@ -9,6 +9,7 @@ import {
   SvgCheveronRight,
 } from '@actual-app/components/icons/v1';
 import { Input } from '@actual-app/components/input';
+import { Select } from '@actual-app/components/select';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -18,7 +19,8 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { MonteCarloHelpTooltip } from '#components/reports/reports/monte-carlo/MonteCarloHelpTooltip';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import type { NotePatterns } from './etftax';
+import { hasVap, POSITION_TYPES } from './etftax';
+import type { NotePatterns, PositionType } from './etftax';
 import type { EtfTaxPosition } from './etftax-positions';
 import type { EtfTaxSellConfig } from './etftax-sell';
 import { EtfTaxLookupLink } from './EtfTaxLookupLink';
@@ -37,6 +39,7 @@ type EtfTaxPositionsTableProps = {
   money: (value: number) => string;
   onPriceChange: (isin: string, value: string) => void;
   onStartPriceChange: (isin: string, value: string) => void;
+  onPositionTypeChange: (isin: string, type: PositionType) => void;
   /** Quote page URL template for the price lookup links; no link when unset. */
   priceLookupUrl?: string;
   /** Prices the user typed in; the positions' prices also include live ones. */
@@ -92,6 +95,7 @@ export function EtfTaxPositionsTable({
   money,
   onPriceChange,
   onStartPriceChange,
+  onPositionTypeChange,
   priceLookupUrl: priceLookupTemplate,
   typedPrices,
   live,
@@ -119,6 +123,22 @@ export function EtfTaxPositionsTable({
       }
       return next;
     });
+
+  const positionTypeLabels: Record<PositionType, string> = {
+    accumulating: t('Accumulating ETF'),
+    distributing: t('Distributing ETF'),
+    stock: t('Stock'),
+  };
+
+  // Shown instead of the Vorabpauschale fields of positions that have none.
+  const noVap = (
+    <Text
+      style={{ color: theme.pageTextSubdued, fontSize: 13 }}
+      title={t('Only accumulating ETFs get a Vorabpauschale.')}
+    >
+      <Trans>No Vorabpauschale</Trans>
+    </Text>
+  );
 
   const heading = (label: ReactNode) => (
     <Text style={GROUP_HEADING_STYLE}>{label}</Text>
@@ -211,6 +231,7 @@ export function EtfTaxPositionsTable({
       position.max && position.price !== null
         ? position.max.qty * position.price
         : 0;
+    const withVap = hasVap(position.type);
     const amount = (value: number) => (
       <Text>
         <PrivacyFilter>
@@ -229,7 +250,12 @@ export function EtfTaxPositionsTable({
         </Text>
       ),
       invested: amount(position.invested),
-      vapHeld: amount(position.vapTotal),
+      vapHeld:
+        !withVap && position.vapTotal === 0 ? (
+          <Text style={{ color: theme.pageTextSubdued }}>–</Text>
+        ) : (
+          amount(position.vapTotal)
+        ),
       price: (
         <Input
           key={typed ?? 'none'}
@@ -273,7 +299,9 @@ export function EtfTaxPositionsTable({
           )}
         </Text>
       ),
-      startPrice: (
+      startPrice: !withVap ? (
+        noVap
+      ) : (
         <Input
           key={typedStart ?? 'none'}
           defaultValue={typedStart === undefined ? '' : String(typedStart)}
@@ -291,30 +319,31 @@ export function EtfTaxPositionsTable({
           }}
         />
       ),
-      vapNext:
-        position.projection === null ? (
-          <Text style={{ color: theme.pageTextSubdued, fontSize: 13 }}>
-            <Trans>Enter start price</Trans>
+      vapNext: !withVap ? (
+        noVap
+      ) : position.projection === null ? (
+        <Text style={{ color: theme.pageTextSubdued, fontSize: 13 }}>
+          <Trans>Enter start price</Trans>
+        </Text>
+      ) : (
+        <PrivacyFilter>
+          <Text>
+            <FinancialText as="span">
+              {`~${money(
+                (position.projection.atPrice ?? position.projection.upper)
+                  .total,
+              )}`}
+            </FinancialText>
           </Text>
-        ) : (
-          <PrivacyFilter>
-            <Text>
-              <FinancialText as="span">
-                {`~${money(
-                  (position.projection.atPrice ?? position.projection.upper)
-                    .total,
-                )}`}
-              </FinancialText>
+          {position.projection.atPrice && (
+            <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
+              {t('≤ {{amount}} upper bound', {
+                amount: money(position.projection.upper.total),
+              })}
             </Text>
-            {position.projection.atPrice && (
-              <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
-                {t('≤ {{amount}} upper bound', {
-                  amount: money(position.projection.upper.total),
-                })}
-              </Text>
-            )}
-          </PrivacyFilter>
-        ),
+          )}
+        </PrivacyFilter>
+      ),
     };
   };
 
@@ -359,6 +388,22 @@ export function EtfTaxPositionsTable({
               {subtitle}
             </Text>
           )}
+          <View style={{ flexDirection: 'row' }}>
+            <Select<PositionType>
+              bare
+              value={position.type}
+              onChange={type => onPositionTypeChange(position.isin, type)}
+              options={POSITION_TYPES.map(
+                type => [type, positionTypeLabels[type]] as const,
+              )}
+              style={{
+                color: theme.pageTextSubdued,
+                fontSize: 12,
+                padding: '2px 4px',
+                marginLeft: -4,
+              }}
+            />
+          </View>
         </View>
       </>
     );
@@ -382,6 +427,7 @@ export function EtfTaxPositionsTable({
           lots={position.lots}
           price={position.price}
           projection={position.projection}
+          withVap={hasVap(position.type)}
           money={money}
         />
       )}

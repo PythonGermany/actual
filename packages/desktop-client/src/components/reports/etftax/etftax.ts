@@ -4,6 +4,40 @@
 /** Teilfreistellung for equity ETFs (§ 20 InvStG). */
 export const TEILFREISTELLUNG_EQUITY = 0.3;
 
+/**
+ * How a position is taxed. Only accumulating ETFs get a Vorabpauschale;
+ * single stocks get no Teilfreistellung.
+ */
+export type PositionType = 'accumulating' | 'distributing' | 'stock';
+
+export const POSITION_TYPES: readonly PositionType[] = [
+  'accumulating',
+  'distributing',
+  'stock',
+];
+
+/** The type of positions the user has not classified. */
+export const DEFAULT_POSITION_TYPE: PositionType = 'accumulating';
+
+/** The configured type of an ISIN, the default when unset or unknown. */
+export function positionTypeOf(
+  isin: string,
+  positionTypes: Readonly<Record<string, string>> = {},
+): PositionType {
+  const type = positionTypes[isin];
+  return POSITION_TYPES.find(t => t === type) ?? DEFAULT_POSITION_TYPE;
+}
+
+/** The Teilfreistellung of a position type (§ 20 InvStG); none for single stocks. */
+export function teilfreistellungOf(type: PositionType): number {
+  return type === 'stock' ? 0 : TEILFREISTELLUNG_EQUITY;
+}
+
+/** Whether a Vorabpauschale is expected for the position type. */
+export function hasVap(type: PositionType): boolean {
+  return type === 'accumulating';
+}
+
 /** Abgeltungsteuer plus Solidaritätszuschlag (no church tax). */
 export const DEFAULT_TAX_RATE = 0.26375;
 

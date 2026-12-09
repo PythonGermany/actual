@@ -1,13 +1,18 @@
-// Builds the transactions for selling ETF shares: a split in the payout
+// Builds the transactions for selling ETF or stock shares: a split in the payout
 // account whose first part is a transfer from the depot over the invested
 // value (FIFO cost basis), plus the capital gain and optional tax and fee parts.
 import type { TransactionEntity } from '@actual-app/core/types/models';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { PositionType } from './capitaltax';
+
 /** Payout account and the category, payee and note of each split part. */
 export type CapitalTaxSellConfig = {
   payoutAccount?: string;
+  /** Default invested value category, for ETFs and stocks without their own. */
   investedCategory?: string;
+  etfInvestedCategory?: string;
+  stockInvestedCategory?: string;
   gainCategory?: string;
   gainPayee?: string;
   gainNote?: string;
@@ -164,6 +169,19 @@ export function freibetragAfterSale(
   return Math.round(left * 100) / 100;
 }
 
+/**
+ * The category of the invested value part of a sale of the given type: the
+ * one for stocks or ETFs, else the default.
+ */
+export function investedCategoryFor(
+  sell: CapitalTaxSellConfig,
+  type: PositionType,
+): string | undefined {
+  const own =
+    type === 'stock' ? sell.stockInvestedCategory : sell.etfInvestedCategory;
+  return own ?? sell.investedCategory;
+}
+
 /** The depot trade note for a sale, e.g. "12x #IE00EXAMPLE1". */
 export function saleNote(qty: number, isin: string): string {
   return `${Number(qty.toFixed(4))}x #${isin}`;
@@ -177,6 +195,7 @@ export function saleNote(qty: number, isin: string): string {
 export function buildSaleTransactions({
   plan,
   isin,
+  positionType,
   qty,
   date,
   payoutAccount,
@@ -185,6 +204,8 @@ export function buildSaleTransactions({
 }: {
   plan: SalePlan;
   isin: string;
+  /** Picks the invested value category: ETFs and stocks can have their own. */
+  positionType: PositionType;
   qty: number;
   date: string;
   payoutAccount: string;
@@ -219,7 +240,7 @@ export function buildSaleTransactions({
     child({
       amount: plan.investedCents,
       payee: depotPayee,
-      category: sell.investedCategory,
+      category: investedCategoryFor(sell, positionType),
       notes: note,
     }),
     ...(plan.gainCents !== 0

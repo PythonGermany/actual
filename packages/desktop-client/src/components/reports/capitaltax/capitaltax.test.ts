@@ -31,6 +31,7 @@ import {
   buildSaleTransactions,
   expectedSaleTax,
   freibetragAfterSale,
+  investedCategoryFor,
   planSale,
   saleNote,
 } from './capitaltax-sell';
@@ -846,6 +847,7 @@ describe('selling', () => {
     const [parent, ...children] = buildSaleTransactions({
       plan: result.plan,
       isin: 'IE00EXAMPLE1',
+      positionType: 'accumulating',
       qty: 12,
       date: '2026-11-06',
       payoutAccount: 'cash',
@@ -905,6 +907,7 @@ describe('selling', () => {
     const [, ...children] = buildSaleTransactions({
       plan: result.plan,
       isin: 'IE00EXAMPLE1',
+      positionType: 'accumulating',
       qty: 12,
       date: '2026-11-06',
       payoutAccount: 'cash',
@@ -925,5 +928,40 @@ describe('selling', () => {
       [-1410, 'tax-office', 'Abgeltungsteuer'],
       [-590, null, 'Order fee'],
     ]);
+  });
+
+  it('books ETFs and stocks to their own invested value category', () => {
+    const sell = {
+      investedCategory: 'default',
+      etfInvestedCategory: 'etf',
+      stockInvestedCategory: 'stocks',
+    };
+    expect(investedCategoryFor(sell, 'stock')).toBe('stocks');
+    expect(investedCategoryFor(sell, 'accumulating')).toBe('etf');
+    expect(investedCategoryFor(sell, 'distributing')).toBe('etf');
+    // Without their own category, both use the default.
+    const defaultOnly = { investedCategory: 'default' };
+    expect(investedCategoryFor(defaultOnly, 'stock')).toBe('default');
+    expect(investedCategoryFor(defaultOnly, 'accumulating')).toBe('default');
+    expect(investedCategoryFor({}, 'stock')).toBeUndefined();
+
+    const result = planSale({ lots, qty: 12, saleValue: 1800 });
+    if (!('plan' in result)) {
+      throw new Error(result.error);
+    }
+    const [, invested] = buildSaleTransactions({
+      plan: result.plan,
+      isin: 'FR00EXAMPLE3',
+      positionType: 'stock',
+      qty: 12,
+      date: '2026-11-06',
+      payoutAccount: 'cash',
+      depotPayee: 'depot-payee',
+      sell,
+    });
+    expect(invested).toMatchObject({
+      payee: 'depot-payee',
+      category: 'stocks',
+    });
   });
 });

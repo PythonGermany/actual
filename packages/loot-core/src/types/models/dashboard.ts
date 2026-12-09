@@ -523,7 +523,10 @@ export type GermanCapitalTaxWidget = AbstractWidget<
     /** Payout account and the category, payee and note of each split part of a sale. */
     sell?: {
       payoutAccount?: string;
+      /** Default invested value category, for ETFs and stocks without their own. */
       investedCategory?: string;
+      etfInvestedCategory?: string;
+      stockInvestedCategory?: string;
       gainCategory?: string;
       gainPayee?: string;
       gainNote?: string;

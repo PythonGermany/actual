@@ -19,6 +19,8 @@ type EtfTaxLotsTableProps = {
   price: number | null;
   /** Expected Vorabpauschale of the position; null without a start-of-year price. */
   projection: VapProjection | null;
+  /** False for positions without a Vorabpauschale; their VAP columns are hidden. */
+  withVap: boolean;
   money: (value: number) => string;
 };
 
@@ -38,6 +40,9 @@ const COLUMNS = [
 /** Columns coloured by the sign of the profit. */
 const PROFIT_COLUMNS = new Set([6, 7]);
 
+/** Columns only shown for positions with a Vorabpauschale. */
+const VAP_COLUMNS = new Set([4, 8, 9]);
+
 /**
  * The open FIFO lots of one position, valued at the current price (profit
  * from buy prices only). A row per lot on wide screens, a small block of
@@ -47,8 +52,10 @@ export function EtfTaxLotsTable({
   lots,
   price,
   projection,
+  withVap,
   money,
 }: EtfTaxLotsTableProps) {
+  const isShown = (i: number) => withVap || !VAP_COLUMNS.has(i);
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const vapPerShare =
@@ -136,6 +143,9 @@ export function EtfTaxLotsTable({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {cells.slice(2).map((cell, offset) => {
                 const i = offset + 2;
+                if (!isShown(i)) {
+                  return null;
+                }
                 return (
                   <View key={i} style={{ width: '50%', paddingTop: 4 }}>
                     <Text style={{ ...GROUP_HEADING_STYLE, fontSize: 11 }}>
@@ -153,34 +163,38 @@ export function EtfTaxLotsTable({
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {headings.map((heading, i) => (
-              <Text
-                key={heading}
-                style={{
-                  ...GROUP_HEADING_STYLE,
-                  fontSize: 11,
-                  width: COLUMNS[i].width,
-                  textAlign: COLUMNS[i].align,
-                }}
-              >
-                {heading}
-              </Text>
-            ))}
+            {headings.map((heading, i) =>
+              !isShown(i) ? null : (
+                <Text
+                  key={heading}
+                  style={{
+                    ...GROUP_HEADING_STYLE,
+                    fontSize: 11,
+                    width: COLUMNS[i].width,
+                    textAlign: COLUMNS[i].align,
+                  }}
+                >
+                  {heading}
+                </Text>
+              ),
+            )}
           </View>
           {rows.map(({ key, cells, profit }) => (
             <View key={key} style={{ flexDirection: 'row', gap: 10 }}>
-              {cells.map((cell, i) => (
-                <Text
-                  key={i}
-                  style={{
-                    width: COLUMNS[i].width,
-                    textAlign: COLUMNS[i].align,
-                    color: profitColor(i, profit),
-                  }}
-                >
-                  {cellContent(cell, i)}
-                </Text>
-              ))}
+              {cells.map((cell, i) =>
+                !isShown(i) ? null : (
+                  <Text
+                    key={i}
+                    style={{
+                      width: COLUMNS[i].width,
+                      textAlign: COLUMNS[i].align,
+                      color: profitColor(i, profit),
+                    }}
+                  >
+                    {cellContent(cell, i)}
+                  </Text>
+                ),
+              )}
             </View>
           ))}
         </>
@@ -188,11 +202,15 @@ export function EtfTaxLotsTable({
       <Text
         style={{ color: theme.pageTextSubdued, fontSize: 11, marginTop: 4 }}
       >
-        <Trans>
-          Profit uses the buy price only; the Vorabpauschale raises the tax
-          basis, not the profit shown here. Lots bought this year count for the
-          months from their purchase month on.
-        </Trans>
+        {withVap ? (
+          <Trans>
+            Profit uses the buy price only; the Vorabpauschale raises the tax
+            basis, not the profit shown here. Lots bought this year count for
+            the months from their purchase month on.
+          </Trans>
+        ) : (
+          <Trans>Profit uses the buy price only.</Trans>
+        )}
       </Text>
     </View>
   );

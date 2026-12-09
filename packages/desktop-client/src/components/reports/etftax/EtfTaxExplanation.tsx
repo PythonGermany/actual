@@ -32,6 +32,9 @@ const SALE_FREIBETRAG = 1000;
 
 const SECTION_HEADING_STYLE = { ...GROUP_HEADING_STYLE, marginBottom: 5 };
 
+/** Heading of a group of sections: those for all positions, those for the Vorabpauschale. */
+const GROUP_TITLE_STYLE = { fontWeight: 600, marginTop: 5, marginBottom: 10 };
+
 /** A worked example, set apart from the prose with a left border. */
 const EXAMPLE_STYLE = {
   ...styles.tnum,
@@ -139,6 +142,23 @@ export function EtfTaxExplanation({
         <Trans>How is this calculated?</Trans>
       </Text>
 
+      <Text style={GROUP_TITLE_STYLE}>
+        <Trans>All positions</Trans>
+      </Text>
+      <Text style={SECTION_HEADING_STYLE}>
+        <Trans>Position types</Trans>
+      </Text>
+      <Paragraph>
+        <Trans>
+          Choose under each position how it is taxed. Accumulating ETFs get the
+          Vorabpauschale and the {{ exempt }} Teilfreistellung. Distributing
+          ETFs keep the Teilfreistellung but are treated as having no
+          Vorabpauschale, because their distributions usually cover it. Single
+          stocks have neither. Positions are accumulating ETFs until you choose
+          otherwise.
+        </Trans>
+      </Paragraph>
+
       <Text style={SECTION_HEADING_STYLE}>
         <Trans>Lots and FIFO</Trans>
       </Text>
@@ -159,12 +179,64 @@ export function EtfTaxExplanation({
       <Paragraph>
         <Trans>
           For equity ETFs {{ exempt }} of every gain is tax-free, so only{' '}
-          {{ taxable }} of it is taxed. &quot;Taxed profit&quot; is the market
-          value minus what you paid and minus the Vorabpauschale already taxed
-          on the held shares, times {{ taxable }}.
+          {{ taxable }} of it is taxed. Gains on single stocks are taxed in
+          full. &quot;Taxed profit&quot; is the market value minus what you paid
+          and minus the Vorabpauschale already taxed on the held shares, times
+          the taxed share.
         </Trans>
       </Paragraph>
 
+      <Text style={SECTION_HEADING_STYLE}>
+        <Trans>Max tax-free sale</Trans>
+      </Text>
+      <Paragraph>
+        <Trans>
+          Going from the oldest lot to the newest, each share is taxed on (price
+          − buy price − Vorabpauschale per share), times {{ taxable }} for
+          equity ETFs. Shares are sold until the remaining Freibetrag is used
+          up. A lot at a loss has to be sold anyway because FIFO can&apos;t skip
+          it, and its loss adds to what can be sold tax-free.
+        </Trans>
+      </Paragraph>
+      <View style={EXAMPLE_STYLE}>
+        <Text>
+          <Trans>
+            Example: {{ freibetrag }} Freibetrag left, one lot of {{ shares }}{' '}
+            shares bought at {{ buyPrice }} with {{ vapPerShare }}{' '}
+            Vorabpauschale per share, price now {{ salePrice }}.
+          </Trans>
+        </Text>
+        <Text>
+          <Trans>
+            Taxed per share: ({{ salePrice }} − {{ buyPrice }} −{' '}
+            {{ vapPerShare }}) × {{ taxable }} = {{ taxablePerShare }}
+          </Trans>
+        </Text>
+        <Text>
+          <Trans>
+            Tax-free: {{ freibetrag }} ÷ {{ taxablePerShare }} ≈ {{ maxShares }}{' '}
+            shares (about {{ proceeds }})
+          </Trans>
+        </Text>
+      </View>
+
+      <Text style={SECTION_HEADING_STYLE}>
+        <Trans>Limits</Trans>
+      </Text>
+      <Paragraph>
+        <Trans>
+          These are estimates: distributions and dividends are ignored, and only
+          the {{ exempt }} equity-fund exemption is used for ETFs. Your
+          Freibetrag is shared with interest and dividends from other accounts,
+          so enter what is left of it. Loss pots (Verlusttöpfe) are not taken
+          into account, including the separate pot for stock losses, and church
+          tax only if you include it in the tax rate.
+        </Trans>
+      </Paragraph>
+
+      <Text style={GROUP_TITLE_STYLE}>
+        <Trans>Accumulating ETFs: Vorabpauschale</Trans>
+      </Text>
       <Text style={SECTION_HEADING_STYLE}>
         <Trans>Vorabpauschale</Trans>
       </Text>
@@ -222,7 +294,7 @@ export function EtfTaxExplanation({
       <Text style={SECTION_HEADING_STYLE}>
         <Trans>Booked and expected Vorabpauschale</Trans>
       </Text>
-      <Paragraph>
+      <Paragraph isLast>
         <Trans>
           Enter the gross Vorabpauschale from your bank&apos;s January statement
           under Booked Vorabpauschale. A year is expected when its Basiszins was
@@ -231,53 +303,6 @@ export function EtfTaxExplanation({
           not asked for. The expected Vorabpauschale for next January uses the
           start price you enter and today&apos;s price as the year-end price;
           the upper bound ignores the cap, in case the price still rises.
-        </Trans>
-      </Paragraph>
-
-      <Text style={SECTION_HEADING_STYLE}>
-        <Trans>Max tax-free sale</Trans>
-      </Text>
-      <Paragraph>
-        <Trans>
-          Going from the oldest lot to the newest, each share is taxed on (price
-          − buy price − Vorabpauschale per share) × {{ taxable }}. Shares are
-          sold until the remaining Freibetrag is used up. A lot at a loss has to
-          be sold anyway because FIFO can&apos;t skip it, and its loss adds to
-          what can be sold tax-free.
-        </Trans>
-      </Paragraph>
-      <View style={EXAMPLE_STYLE}>
-        <Text>
-          <Trans>
-            Example: {{ freibetrag }} Freibetrag left, one lot of {{ shares }}{' '}
-            shares bought at {{ buyPrice }} with {{ vapPerShare }}{' '}
-            Vorabpauschale per share, price now {{ salePrice }}.
-          </Trans>
-        </Text>
-        <Text>
-          <Trans>
-            Taxed per share: ({{ salePrice }} − {{ buyPrice }} −{' '}
-            {{ vapPerShare }}) × {{ taxable }} = {{ taxablePerShare }}
-          </Trans>
-        </Text>
-        <Text>
-          <Trans>
-            Tax-free: {{ freibetrag }} ÷ {{ taxablePerShare }} ≈ {{ maxShares }}{' '}
-            shares (about {{ proceeds }})
-          </Trans>
-        </Text>
-      </View>
-
-      <Text style={SECTION_HEADING_STYLE}>
-        <Trans>Limits</Trans>
-      </Text>
-      <Paragraph isLast>
-        <Trans>
-          These are estimates for accumulating equity ETFs: distributions are
-          ignored and only the {{ exempt }} equity-fund exemption is used. Your
-          Freibetrag is shared with interest and dividends from other accounts,
-          so enter what is left of it. Loss pots (Verlusttöpfe) are not taken
-          into account, and church tax only if you include it in the tax rate.
         </Trans>
       </Paragraph>
     </View>

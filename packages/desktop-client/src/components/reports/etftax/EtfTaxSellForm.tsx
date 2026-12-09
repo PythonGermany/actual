@@ -23,7 +23,7 @@ import { usePayees } from '#hooks/usePayees';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
-import { parseNum, TEILFREISTELLUNG_EQUITY, yearOf } from './etftax';
+import { parseNum, yearOf } from './etftax';
 import type { NotePatterns } from './etftax';
 import type { EtfTaxPosition } from './etftax-positions';
 import {
@@ -96,7 +96,7 @@ export function EtfTaxSellForm({
     fee,
     freibetrag,
     taxRate,
-    teilfreistellung: TEILFREISTELLUNG_EQUITY,
+    teilfreistellung: position.teilfreistellung,
   });
   const taxIsEstimated = parseNum(taxInput) === null;
   // Realising gain within the Freibetrag saves tax later; a fee can eat that up.

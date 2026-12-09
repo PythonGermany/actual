@@ -2,15 +2,17 @@
 import {
   basiszinsFor,
   buildState,
+  hasVap,
   isinsOf,
   maxTaxFreeQty,
   missingVap,
+  positionTypeOf,
   projectVap,
   prorationFactor,
   snapshotLotsAt,
   splitByDepot,
   taxableGain,
-  TEILFREISTELLUNG_EQUITY,
+  teilfreistellungOf,
   vapTotal,
   vapYearsOf,
   yearOf,
@@ -21,6 +23,7 @@ import type {
   MaxResult,
   MissingVapJob,
   NotePatterns,
+  PositionType,
   TxnRow,
   VapProjection,
 } from './etftax';
@@ -43,6 +46,9 @@ export type EtfTaxOpenLot = {
 export type EtfTaxPosition = {
   depotId: string;
   isin: string;
+  type: PositionType;
+  /** Share of the gain that is tax-exempt for the position type. */
+  teilfreistellung: number;
   held: number;
   invested: number;
   vapTotal: number;
@@ -54,7 +60,7 @@ export type EtfTaxPosition = {
   max: MaxResult | null;
   /** Freibetrag used by the max sale; null without a price or when the whole position sells. */
   consumed: number | null;
-  /** Expected Vorabpauschale next January; null without a start-of-year price. */
+  /** Expected Vorabpauschale next January; null without a start-of-year price or for types without one. */
   projection: VapProjection | null;
   lots: EtfTaxOpenLot[];
   /** The settled tax years a Vorabpauschale booking is expected for, newest first. */
@@ -91,11 +97,13 @@ export type EtfTaxSummary = {
   taxableIfSoldAll: number;
   /** Σ booked Vorabpauschale on held shares (all positions). */
   vapTotal: number;
+  /** Positions of a type with a Vorabpauschale (accumulating ETFs). */
+  vapPositionCount: number;
   /** Priced positions that sell completely within the Freibetrag. */
   fullyTaxFreeCount: number;
   /** Priced positions of which only part sells within the Freibetrag. */
   partlyTaxFreeCount: number;
-  /** Positions without a start-of-year price; left out of the projection. */
+  /** Positions with a Vorabpauschale but without a start-of-year price; left out of the projection. */
   missingStartPriceCount: number;
   /** Σ expected Vorabpauschale at the current price (upper bound where no current price is set). */
   projectedVap: number;
@@ -113,6 +121,7 @@ export function summarizePositions(positions: EtfTaxPosition[]): EtfTaxSummary {
     marketValue: 0,
     taxableIfSoldAll: 0,
     vapTotal: 0,
+    vapPositionCount: 0,
     fullyTaxFreeCount: 0,
     partlyTaxFreeCount: 0,
     missingStartPriceCount: 0,
@@ -123,8 +132,13 @@ export function summarizePositions(positions: EtfTaxPosition[]): EtfTaxSummary {
   };
   for (const p of positions) {
     summary.vapTotal += p.vapTotal;
+    if (hasVap(p.type)) {
+      summary.vapPositionCount++;
+    }
     if (p.projection === null) {
-      summary.missingStartPriceCount++;
+      if (hasVap(p.type)) {
+        summary.missingStartPriceCount++;
+      }
     } else {
       const estimate = p.projection.atPrice ?? p.projection.upper;
       summary.projectedVap += estimate.total;
@@ -164,6 +178,8 @@ export type ComputeEtfTaxOptions = {
   vapBooked?: Readonly<Record<string, BookedVap>>;
   /** Saved start-of-year prices of past years (year → ISIN → price), for estimates. */
   startPricesByYear?: Readonly<Record<string, Record<string, number>>>;
+  /** Position type per ISIN; unset ISINs are accumulating ETFs. */
+  positionTypes?: Readonly<Record<string, string>>;
 };
 
 /** Runs the ledger per depot and evaluates every position at its entered prices. */
@@ -180,6 +196,7 @@ export function computeEtfTax(
     basiszinsOverrides = {},
     vapBooked = {},
     startPricesByYear = {},
+    positionTypes = {},
   }: ComputeEtfTaxOptions,
 ): EtfTaxData {
   const taxYear = yearOf(today);
@@ -194,7 +211,8 @@ export function computeEtfTax(
     warnings: [],
     vapYear: { taxYear, basiszins, basiszinsKnown },
   };
-  const tf = TEILFREISTELLUNG_EQUITY;
+  const vapApplies = (isin: string) =>
+    hasVap(positionTypeOf(isin, positionTypes));
 
   for (const depotId of accounts) {
     const booked = vapBooked[depotId] ?? {};
@@ -206,12 +224,13 @@ export function computeEtfTax(
     );
     result.warnings.push(...state.warnings);
     result.missing.push(
-      ...missingVap(state, today, basiszinsOverrides).map(job => ({
-        ...job,
-        depotId,
-      })),
+      ...missingVap(state, today, basiszinsOverrides)
+        .filter(job => vapApplies(job.isin))
+        .map(job => ({ ...job, depotId })),
     );
-    const vapYears = vapYearsOf(state, today, basiszinsOverrides);
+    const vapYears = vapYearsOf(state, today, basiszinsOverrides).filter(job =>
+      vapApplies(job.isin),
+    );
     const vapYearsFor = (isin: string): EtfTaxVapYear[] =>
       vapYears
         .filter(job => job.isin === isin)
@@ -244,6 +263,8 @@ export function computeEtfTax(
       if (!group || lots.length === 0) {
         continue;
       }
+      const type = positionTypeOf(isin, positionTypes);
+      const tf = teilfreistellungOf(type);
       const held = lots.reduce((sum, l) => sum + l.qtyRem, 0);
       const invested = lots.reduce((sum, l) => sum + l.qtyRem * l.price, 0);
       const vap = vapTotal(group);
@@ -254,6 +275,8 @@ export function computeEtfTax(
       result.positions.push({
         depotId,
         isin,
+        type,
+        teilfreistellung: tf,
         held,
         invested,
         vapTotal: vap,
@@ -267,7 +290,7 @@ export function computeEtfTax(
             ? null
             : taxableGain(group, max.qty, price, tf),
         projection:
-          startPrice === null
+          startPrice === null || !hasVap(type)
             ? null
             : projectVap({
                 lots,

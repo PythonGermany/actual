@@ -541,6 +541,8 @@ export type EtfTaxWidget = AbstractWidget<
      * depot id → tax year → ISIN → amount. An entered 0 counts as booked.
      */
     vapBooked?: Record<string, Record<string, Record<string, number>>>;
+    /** How each ISIN is taxed; unset ISINs are accumulating ETFs. */
+    positionTypes?: Record<string, 'accumulating' | 'distributing' | 'stock'>;
   } | null
 >;
 

@@ -31,9 +31,12 @@ import {
   compileNotePatterns,
   DEFAULT_NOTE_PATTERNS,
   DEFAULT_TAX_RATE,
+  hasVap,
   parseNum,
+  positionTypeOf,
   yearOf,
 } from './etftax';
+import type { PositionType } from './etftax';
 import { summarizePositions } from './etftax-positions';
 import type { EtfTaxData } from './etftax-positions';
 import type { EtfTaxSellConfig } from './etftax-sell';
@@ -108,6 +111,9 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
   const [vapBooked, setVapBooked] = useState<VapBooked>(
     () => widget?.meta?.vapBooked ?? {},
   );
+  const [positionTypes, setPositionTypes] = useState<
+    Record<string, PositionType>
+  >(() => widget?.meta?.positionTypes ?? {});
   const [sell, setSell] = useState<EtfTaxSellConfig>(
     () => widget?.meta?.sell ?? {},
   );
@@ -130,8 +136,12 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
   // and jumping the scroll position) each time a price is edited.
   const [data, setData] = useState<EtfTaxData | null>(null);
   const heldIsins = [...new Set(data?.positions.map(p => p.isin) ?? [])];
+  // Start prices only matter for positions with a Vorabpauschale.
+  const vapIsins = heldIsins.filter(isin =>
+    hasVap(positionTypeOf(isin, positionTypes)),
+  );
   const live = useLivePrices(heldIsins, config.livePrices);
-  const liveStart = useLiveStartPrices(heldIsins, config.livePrices, taxYear);
+  const liveStart = useLiveStartPrices(vapIsins, config.livePrices, taxYear);
 
   const getData = useMemo(() => {
     const {
@@ -149,8 +159,10 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
       basiszinsOverrides,
       vapBooked,
       startPricesByYear: startPricesByYearOf(widget?.meta ?? null),
+      positionTypes,
     });
   }, [
+    positionTypes,
     config,
     prices,
     live.prices,
@@ -187,6 +199,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
             vapBooked,
             sell,
             prices,
+            positionTypes,
             ...writeYearlySettings(widget.meta, taxYear, {
               freibetrag: config.freibetrag,
               startPrices,
@@ -272,6 +285,8 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
       });
     };
   const onPriceChange = updatePrice(setPrices);
+  const onPositionTypeChange = (isin: string, type: PositionType) =>
+    setPositionTypes(prev => ({ ...prev, [isin]: type }));
   const onStartPriceChange = updatePrice(setStartPrices);
 
   // Booked Vorabpauschale; an empty or invalid input removes the entry, 0 is kept.
@@ -468,6 +483,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
                     money={money}
                     onPriceChange={onPriceChange}
                     onStartPriceChange={onStartPriceChange}
+                    onPositionTypeChange={onPositionTypeChange}
                     priceLookupUrl={config.priceLookupUrl}
                     typedPrices={prices}
                     live={live}

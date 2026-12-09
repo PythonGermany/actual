@@ -7,11 +7,13 @@ import {
   DEFAULT_NOTE_PATTERNS,
   DEFAULT_TAX_RATE,
   hasActualVap,
+  hasVap,
   isinUrl,
   lookupSite,
   maxTaxFreeQty,
   missingVap,
   parseNum,
+  positionTypeOf,
   projectVap,
   prorationFactor,
   readJsonPath,
@@ -20,6 +22,7 @@ import {
   splitByDepot,
   startPriceVars,
   taxableGain,
+  teilfreistellungOf,
   vapTotal,
 } from './etftax';
 import type { Group, Lot, TxnRow } from './etftax';
@@ -424,6 +427,96 @@ describe('summarizePositions', () => {
       3 * 20 * 0.7 + 10 * 100 * 0.7,
       6,
     );
+  });
+});
+
+describe('position types', () => {
+  // Bought in 2024; 2024 and 2025 are settled by March 2026.
+  const rows = [
+    row('Depot', '2024-04-02', '10x #IE00EXAMPLE1', 1000),
+    row('Depot', '2024-04-02', '10x #DE00EXAMPLE2', 1000),
+    row('Depot', '2024-04-02', '10x #FR00EXAMPLE3', 1000),
+  ];
+  const data = computeEtfTax(rows, {
+    ...BASE_OPTIONS,
+    freibetrag: 0,
+    prices: { IE00EXAMPLE1: 200, DE00EXAMPLE2: 200, FR00EXAMPLE3: 200 },
+    startPrices: { IE00EXAMPLE1: 150, DE00EXAMPLE2: 150, FR00EXAMPLE3: 150 },
+    positionTypes: { DE00EXAMPLE2: 'distributing', FR00EXAMPLE3: 'stock' },
+  });
+  const byIsin = (isin: string) => {
+    const position = data.positions.find(p => p.isin === isin);
+    if (!position) {
+      throw new Error(`no position ${isin}`);
+    }
+    return position;
+  };
+
+  it('defaults unset ISINs to accumulating ETFs with a Vorabpauschale', () => {
+    const acc = byIsin('IE00EXAMPLE1');
+    expect(acc.type).toBe('accumulating');
+    expect(acc.teilfreistellung).toBe(0.3);
+    expect(acc.projection).not.toBeNull();
+    expect(acc.vapYears.map(y => y.taxYear)).toEqual([2025, 2024]);
+  });
+
+  it('gives distributing ETFs the Teilfreistellung but no Vorabpauschale', () => {
+    const dist = byIsin('DE00EXAMPLE2');
+    expect(dist.type).toBe('distributing');
+    expect(dist.teilfreistellung).toBe(0.3);
+    expect(dist.projection).toBeNull();
+    expect(dist.vapYears).toEqual([]);
+    // 10 × (200 − 100) × 0.7
+    expect(dist.taxableIfSoldAll).toBeCloseTo(700, 9);
+  });
+
+  it('taxes stock gains in full and expects no Vorabpauschale', () => {
+    const stock = byIsin('FR00EXAMPLE3');
+    expect(stock.type).toBe('stock');
+    expect(stock.teilfreistellung).toBe(0);
+    expect(stock.projection).toBeNull();
+    expect(stock.vapYears).toEqual([]);
+    expect(stock.taxableIfSoldAll).toBeCloseTo(1000, 9);
+  });
+
+  it('only asks for bookings of accumulating ETFs', () => {
+    expect(data.missing.map(m => `${m.isin}/${m.taxYear}`).sort()).toEqual([
+      'IE00EXAMPLE1/2024',
+      'IE00EXAMPLE1/2025',
+    ]);
+  });
+
+  it('sums the Vorabpauschale over accumulating ETFs only', () => {
+    const summary = summarizePositions(data.positions);
+    const acc = byIsin('IE00EXAMPLE1').projection;
+    expect(summary).toMatchObject({
+      positionCount: 3,
+      vapPositionCount: 1,
+      missingStartPriceCount: 0,
+    });
+    expect(summary.projectedVap).toBeCloseTo(
+      (acc?.atPrice ?? acc?.upper)?.total ?? NaN,
+      9,
+    );
+    expect(summary.taxableIfSoldAll).toBeCloseTo(700 + 700 + 1000, 6);
+  });
+
+  it('does not count types without a Vorabpauschale as missing a start price', () => {
+    const unpriced = computeEtfTax(rows, {
+      ...BASE_OPTIONS,
+      positionTypes: { DE00EXAMPLE2: 'distributing', FR00EXAMPLE3: 'stock' },
+    });
+    expect(summarizePositions(unpriced.positions)).toMatchObject({
+      vapPositionCount: 1,
+      missingStartPriceCount: 1,
+    });
+  });
+
+  it('falls back to accumulating for unknown saved types', () => {
+    expect(positionTypeOf('X', { X: 'bond' })).toBe('accumulating');
+    expect(positionTypeOf('X')).toBe('accumulating');
+    expect(teilfreistellungOf('stock')).toBe(0);
+    expect(hasVap('distributing')).toBe(false);
   });
 });
 

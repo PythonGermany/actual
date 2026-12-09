@@ -153,6 +153,7 @@ export function CapitalTaxSellForm({
         added: buildSaleTransactions({
           plan: result.plan,
           isin: position.isin,
+          positionType: position.type,
           qty: Number(qty.toFixed(4)),
           date,
           payoutAccount: sell.payoutAccount,

@@ -60,14 +60,21 @@ export function CapitalTaxSellConfiguration({
 
   const category = (
     label: string,
-    key: 'investedCategory' | 'feeCategory' | 'taxCategory' | 'gainCategory',
+    key:
+      | 'investedCategory'
+      | 'etfInvestedCategory'
+      | 'stockInvestedCategory'
+      | 'feeCategory'
+      | 'taxCategory'
+      | 'gainCategory',
+    placeholder = t('No category'),
   ) => (
     <CategoryAutocomplete
       categoryGroups={categoryGroups}
       showHiddenCategories
       openOnFocus
       value={sell[key] ?? null}
-      inputProps={{ placeholder: t('No category'), 'aria-label': label }}
+      inputProps={{ placeholder, 'aria-label': label }}
       onSelect={id => onSellChange({ [key]: id || undefined })}
     />
   );
@@ -95,18 +102,50 @@ export function CapitalTaxSellConfiguration({
       {text}
     </Text>
   );
+  // The invested value part's cells the widget fills in itself.
+  const investedCells = {
+    payee: readOnly(t('Depot transfer')),
+    note: readOnly(t('[shares]x #[ISIN]')),
+    amount: readOnly(t('FIFO cost basis')),
+  };
   // The split parts, in the order they are booked.
   const parts: Part[] = [
     {
       name: t('Invested value'),
       help: t(
-        'The transfer from the depot over the FIFO cost basis of the sold shares. Its category is only used when the depot is off budget and the payout account on budget.',
+        'The transfer from the depot over the FIFO cost basis of the sold shares. Its category is only used when the depot is off budget and the payout account on budget. This is the default; ETFs and stocks can have their own category below.',
       ),
       cells: {
         category: category(t('Invested value category'), 'investedCategory'),
-        payee: readOnly(t('Depot transfer')),
-        note: readOnly(t('[shares]x #[ISIN]')),
-        amount: readOnly(t('FIFO cost basis')),
+        ...investedCells,
+      },
+    },
+    {
+      name: t('Invested value (ETFs)'),
+      help: t(
+        'The invested value of accumulating and distributing ETFs. Leave the category empty to use the default.',
+      ),
+      cells: {
+        category: category(
+          t('ETF invested value category'),
+          'etfInvestedCategory',
+          t('Same as default'),
+        ),
+        ...investedCells,
+      },
+    },
+    {
+      name: t('Invested value (stocks)'),
+      help: t(
+        'The invested value of positions set to Stock. Leave the category empty to use the default.',
+      ),
+      cells: {
+        category: category(
+          t('Stock invested value category'),
+          'stockInvestedCategory',
+          t('Same as default'),
+        ),
+        ...investedCells,
       },
     },
     {

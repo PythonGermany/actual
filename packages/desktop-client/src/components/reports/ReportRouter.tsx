@@ -5,7 +5,7 @@ import { Route, Routes, useLocation } from 'react-router';
 import { FeatureErrorFallback } from '#components/FeatureErrorFallback';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 
-import { GermanEtfTax } from './etftax/GermanEtfTax';
+import { GermanCapitalTax } from './capitaltax/GermanCapitalTax';
 import { AgeOfMoney } from './reports/AgeOfMoney';
 import { BalanceForecast } from './reports/BalanceForecast';
 import { BudgetAnalysis } from './reports/BudgetAnalysis';
@@ -38,7 +38,9 @@ export function ReportRouter() {
   const budgetAnalysisReportEnabled = useFeatureFlag('budgetAnalysisReport');
   const sankeyReportEnabled = useFeatureFlag('sankeyReport');
   const monteCarloReportEnabled = useFeatureFlag('monteCarloReport');
-  const germanEtfTaxReportEnabled = useFeatureFlag('germanEtfTaxReport');
+  const germanCapitalTaxReportEnabled = useFeatureFlag(
+    'germanCapitalTaxReport',
+  );
 
   return (
     <Routes>
@@ -248,21 +250,21 @@ export function ReportRouter() {
           />
         </>
       )}
-      {germanEtfTaxReportEnabled && (
+      {germanCapitalTaxReportEnabled && (
         <>
           <Route
-            path="/german-etf-tax"
+            path="/german-capital-tax"
             element={
               <ReportBoundary>
-                <GermanEtfTax />
+                <GermanCapitalTax />
               </ReportBoundary>
             }
           />
           <Route
-            path="/german-etf-tax/:id"
+            path="/german-capital-tax/:id"
             element={
               <ReportBoundary>
-                <GermanEtfTax />
+                <GermanCapitalTax />
               </ReportBoundary>
             }
           />

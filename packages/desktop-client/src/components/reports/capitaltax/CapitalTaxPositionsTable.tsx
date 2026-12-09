@@ -19,19 +19,19 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { MonteCarloHelpTooltip } from '#components/reports/reports/monte-carlo/MonteCarloHelpTooltip';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import { hasVap, POSITION_TYPES } from './etftax';
-import type { NotePatterns, PositionType } from './etftax';
-import type { EtfTaxPosition } from './etftax-positions';
-import type { EtfTaxSellConfig } from './etftax-sell';
-import { EtfTaxLookupLink } from './EtfTaxLookupLink';
-import { EtfTaxLotsTable } from './EtfTaxLotsTable';
-import { EtfTaxSellForm } from './EtfTaxSellForm';
-import { formatShares } from './etftaxStyles';
+import { hasVap, POSITION_TYPES } from './capitaltax';
+import type { NotePatterns, PositionType } from './capitaltax';
+import type { CapitalTaxPosition } from './capitaltax-positions';
+import type { CapitalTaxSellConfig } from './capitaltax-sell';
+import { CapitalTaxLookupLink } from './CapitalTaxLookupLink';
+import { CapitalTaxLotsTable } from './CapitalTaxLotsTable';
+import { CapitalTaxSellForm } from './CapitalTaxSellForm';
+import { formatShares } from './capitaltaxStyles';
 import { remotePriceInput } from './useLivePrices';
 import type { LivePrices } from './useLivePrices';
 
-type EtfTaxPositionsTableProps = {
-  positions: EtfTaxPosition[];
+type CapitalTaxPositionsTableProps = {
+  positions: CapitalTaxPosition[];
   /** Depot name per account id; only shown when more than one depot is selected. */
   depotName: (depotId: string) => string | null;
   /** Fund name from the ISIN tag's description, if any. */
@@ -50,7 +50,7 @@ type EtfTaxPositionsTableProps = {
   liveStart: LivePrices;
   /** The tax year whose Vorabpauschale is projected. */
   taxYear: number;
-  sell: EtfTaxSellConfig;
+  sell: CapitalTaxSellConfig;
   patterns: NotePatterns;
   accountName: (id: string) => string;
   /** Called after a sale was booked with the remaining Freibetrag, to reload the positions. */
@@ -88,7 +88,7 @@ const NARROW_INPUT_WIDTH = 130;
  * One row per position on wide screens, scrolling sideways when needed; one
  * card per position with a label–value row per column on narrow screens.
  */
-export function EtfTaxPositionsTable({
+export function CapitalTaxPositionsTable({
   positions,
   depotName,
   fundName,
@@ -108,7 +108,7 @@ export function EtfTaxPositionsTable({
   onSold,
   freibetrag,
   taxRate,
-}: EtfTaxPositionsTableProps) {
+}: CapitalTaxPositionsTableProps) {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -215,7 +215,9 @@ export function EtfTaxPositionsTable({
   ];
 
   // The content of each column for one position.
-  const cellsOf = (position: EtfTaxPosition): Record<ColumnKey, ReactNode> => {
+  const cellsOf = (
+    position: CapitalTaxPosition,
+  ): Record<ColumnKey, ReactNode> => {
     // A typed price wins; otherwise the live one is used and shown as the
     // placeholder.
     const typed = typedPrices[position.isin];
@@ -348,7 +350,7 @@ export function EtfTaxPositionsTable({
   };
 
   // Expand chevron, fund name with its lookup link, and the subtitle.
-  const fundTitle = (position: EtfTaxPosition, key: string) => {
+  const fundTitle = (position: CapitalTaxPosition, key: string) => {
     const isExpanded = expanded.has(key);
     const depot = depotName(position.depotId);
     const name = fundName(position.isin);
@@ -378,7 +380,7 @@ export function EtfTaxPositionsTable({
         <View style={{ flex: 1, minWidth: isNarrowWidth ? 0 : 150 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={{ fontWeight: 600 }}>{name ?? position.isin}</Text>
-            <EtfTaxLookupLink
+            <CapitalTaxLookupLink
               isin={position.isin}
               template={priceLookupTemplate}
             />
@@ -409,7 +411,7 @@ export function EtfTaxPositionsTable({
     );
   };
 
-  const sellButton = (position: EtfTaxPosition, key: string) => (
+  const sellButton = (position: CapitalTaxPosition, key: string) => (
     <Button
       variant="bare"
       aria-label={t('Sell {{isin}}', { isin: position.isin })}
@@ -420,10 +422,10 @@ export function EtfTaxPositionsTable({
   );
 
   // The lots and the sell form open under the row or card.
-  const details = (position: EtfTaxPosition, key: string) => (
+  const details = (position: CapitalTaxPosition, key: string) => (
     <>
       {expanded.has(key) && (
-        <EtfTaxLotsTable
+        <CapitalTaxLotsTable
           lots={position.lots}
           price={position.price}
           projection={position.projection}
@@ -432,7 +434,7 @@ export function EtfTaxPositionsTable({
         />
       )}
       {selling === key && (
-        <EtfTaxSellForm
+        <CapitalTaxSellForm
           position={position}
           fundName={fundName(position.isin)}
           sell={sell}

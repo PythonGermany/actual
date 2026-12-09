@@ -48,7 +48,7 @@ export function isWidgetType(
     'balance-forecast-card',
     'age-of-money-card',
     'monte-carlo-card',
-    'etf-tax-card',
+    'german-capital-tax-card',
   ].includes(type);
 }
 

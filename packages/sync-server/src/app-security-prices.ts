@@ -1,4 +1,4 @@
-// Fetches JSON from a user-configured price API for the German ETF Tax
+// Fetches JSON from a user-configured price API for the German Capital Tax
 // widget. Price APIs don't send CORS headers, so the browser can't call them
 // directly. The response is passed through as is; the client picks the
 // price out of it.

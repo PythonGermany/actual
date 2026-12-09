@@ -5,7 +5,7 @@ import type { TransactionEntity } from '@actual-app/core/types/models';
 import { v4 as uuidv4 } from 'uuid';
 
 /** Payout account and the category, payee and note of each split part. */
-export type EtfTaxSellConfig = {
+export type CapitalTaxSellConfig = {
   payoutAccount?: string;
   investedCategory?: string;
   gainCategory?: string;
@@ -190,7 +190,7 @@ export function buildSaleTransactions({
   payoutAccount: string;
   /** The payee that transfers to the depot account. */
   depotPayee: string;
-  sell: EtfTaxSellConfig;
+  sell: CapitalTaxSellConfig;
 }): TransactionEntity[] {
   const note = saleNote(qty, isin);
   const parent: TransactionEntity = {

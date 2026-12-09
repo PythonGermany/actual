@@ -404,7 +404,7 @@ type SpecializedWidget =
   | SankeyWidget
   | AgeOfMoneyWidget
   | BalanceForecastWidget
-  | EtfTaxWidget;
+  | GermanCapitalTaxWidget;
 export type DashboardWidgetEntity = SpecializedWidget | CustomReportWidget;
 export type NewDashboardWidgetEntity = Omit<
   DashboardWidgetEntity,
@@ -488,8 +488,8 @@ export type FormulaWidget = AbstractWidget<
   } | null
 >;
 
-export type EtfTaxWidget = AbstractWidget<
-  'etf-tax-card',
+export type GermanCapitalTaxWidget = AbstractWidget<
+  'german-capital-tax-card',
   {
     name?: string;
     /** Depot account ids; FIFO runs separately per depot. */

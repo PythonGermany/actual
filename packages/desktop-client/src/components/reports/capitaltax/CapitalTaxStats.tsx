@@ -10,11 +10,11 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import type { EtfTaxData, EtfTaxSummary } from './etftax-positions';
+import type { CapitalTaxData, CapitalTaxSummary } from './capitaltax-positions';
 
-type EtfTaxStatsProps = {
-  summary: EtfTaxSummary;
-  vapYear: EtfTaxData['vapYear'];
+type CapitalTaxStatsProps = {
+  summary: CapitalTaxSummary;
+  vapYear: CapitalTaxData['vapYear'];
   freibetrag: number;
   warningCount: number;
   money: (value: number) => string;
@@ -23,13 +23,13 @@ type EtfTaxStatsProps = {
 const VALUE_STYLE = { ...styles.mediumText, fontWeight: 500 } as const;
 
 /** The headline tiles and summary sentence, laid out like Monte Carlo's results. */
-export function EtfTaxStats({
+export function CapitalTaxStats({
   summary,
   vapYear,
   freibetrag,
   warningCount,
   money,
-}: EtfTaxStatsProps) {
+}: CapitalTaxStatsProps) {
   const { t } = useTranslation();
   const hasPrices = summary.positionCount > summary.unpricedCount;
   const hasProjection =

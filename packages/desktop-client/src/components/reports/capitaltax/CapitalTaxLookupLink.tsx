@@ -5,16 +5,19 @@ import { View } from '@actual-app/components/view';
 
 import { Link } from '#components/common/Link';
 
-import { isinUrl, lookupSite } from './etftax';
+import { isinUrl, lookupSite } from './capitaltax';
 
-type EtfTaxLookupLinkProps = {
+type CapitalTaxLookupLinkProps = {
   isin: string;
   /** Quote page URL with an {isin} placeholder; no link without one. */
   template?: string;
 };
 
 /** External link icon that opens the fund's quote page in a new tab. */
-export function EtfTaxLookupLink({ isin, template }: EtfTaxLookupLinkProps) {
+export function CapitalTaxLookupLink({
+  isin,
+  template,
+}: CapitalTaxLookupLinkProps) {
   const { t } = useTranslation();
   const url = isinUrl(isin, template);
   if (url === null) {

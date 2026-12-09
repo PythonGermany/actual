@@ -1,11 +1,11 @@
 // Settings that only hold for one tax year. Reading them for another year gives
 // the defaults, so a new year starts with empty start-of-year prices, the full
 // Freibetrag and the built-in Basiszins.
-import type { EtfTaxWidget } from '@actual-app/core/types/models';
+import type { GermanCapitalTaxWidget } from '@actual-app/core/types/models';
 
-import { DEFAULT_FREIBETRAG } from './etftax-positions';
+import { DEFAULT_FREIBETRAG } from './capitaltax-positions';
 
-type EtfTaxMeta = EtfTaxWidget['meta'];
+type CapitalTaxMeta = GermanCapitalTaxWidget['meta'];
 
 export type YearlySettings = {
   freibetrag: number;
@@ -17,7 +17,7 @@ export type YearlySettings = {
 
 /** The settings for one tax year, falling back to the defaults. */
 export function readYearlySettings(
-  meta: EtfTaxMeta,
+  meta: CapitalTaxMeta,
   year: number,
 ): YearlySettings {
   return {
@@ -36,10 +36,10 @@ export function readYearlySettings(
  * booked Vorabpauschale and settled years still use them.
  */
 export function writeYearlySettings(
-  meta: EtfTaxMeta,
+  meta: CapitalTaxMeta,
   year: number,
   settings: YearlySettings,
-): Partial<NonNullable<EtfTaxMeta>> {
+): Partial<NonNullable<CapitalTaxMeta>> {
   const key = String(year);
   const { [key]: _previous, ...otherOverrides } = meta?.basiszinsByYear ?? {};
   return {
@@ -58,13 +58,15 @@ export function writeYearlySettings(
 
 /** The saved start-of-year prices of every year (year → ISIN → price). */
 export function startPricesByYearOf(
-  meta: EtfTaxMeta,
+  meta: CapitalTaxMeta,
 ): Record<string, Record<string, number>> {
   return meta?.startPricesByYear ?? {};
 }
 
 /** All Basiszins overrides by tax year, for the calculation. */
-export function basiszinsOverridesOf(meta: EtfTaxMeta): Record<number, number> {
+export function basiszinsOverridesOf(
+  meta: CapitalTaxMeta,
+): Record<number, number> {
   return Object.fromEntries(
     Object.entries(meta?.basiszinsByYear ?? {}).map(([year, rate]) => [
       Number(year),

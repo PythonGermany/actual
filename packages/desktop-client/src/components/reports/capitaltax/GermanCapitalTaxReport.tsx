@@ -11,7 +11,7 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { amountToInteger } from '@actual-app/core/shared/util';
 import type {
   AccountEntity,
-  EtfTaxWidget,
+  GermanCapitalTaxWidget,
 } from '@actual-app/core/types/models';
 
 import { EditablePageHeaderTitle } from '#components/EditablePageHeaderTitle';
@@ -35,32 +35,34 @@ import {
   parseNum,
   positionTypeOf,
   yearOf,
-} from './etftax';
-import type { PositionType } from './etftax';
-import { summarizePositions } from './etftax-positions';
-import type { EtfTaxData } from './etftax-positions';
-import type { EtfTaxSellConfig } from './etftax-sell';
-import { createEtfTaxSpreadsheet } from './etftax-spreadsheet';
-import type { EtfTaxConfig } from './etftax-spreadsheet';
+} from './capitaltax';
+import type { PositionType } from './capitaltax';
+import { summarizePositions } from './capitaltax-positions';
+import type { CapitalTaxData } from './capitaltax-positions';
+import type { CapitalTaxSellConfig } from './capitaltax-sell';
+import { createCapitalTaxSpreadsheet } from './capitaltax-spreadsheet';
+import type { CapitalTaxConfig } from './capitaltax-spreadsheet';
 import {
   basiszinsOverridesOf,
   readYearlySettings,
   startPricesByYearOf,
   writeYearlySettings,
-} from './etftax-yearly';
-import { EtfTaxAccountsSidebar } from './EtfTaxAccountsSidebar';
-import { EtfTaxBookedVapTable } from './EtfTaxBookedVapTable';
-import { EtfTaxConfiguration } from './EtfTaxConfiguration';
-import { EtfTaxExplanation } from './EtfTaxExplanation';
-import { EtfTaxPositionsTable } from './EtfTaxPositionsTable';
-import { EtfTaxStats } from './EtfTaxStats';
-import { EtfTaxWarnings } from './EtfTaxWarnings';
+} from './capitaltax-yearly';
+import { CapitalTaxAccountsSidebar } from './CapitalTaxAccountsSidebar';
+import { CapitalTaxBookedVapTable } from './CapitalTaxBookedVapTable';
+import { CapitalTaxConfiguration } from './CapitalTaxConfiguration';
+import { CapitalTaxExplanation } from './CapitalTaxExplanation';
+import { CapitalTaxPositionsTable } from './CapitalTaxPositionsTable';
+import { CapitalTaxStats } from './CapitalTaxStats';
+import { CapitalTaxWarnings } from './CapitalTaxWarnings';
 import { useFundNames } from './useFundNames';
 import { useLivePrices, useLiveStartPrices } from './useLivePrices';
 
 const EMPTY_ACCOUNTS: AccountEntity[] = [];
 
-type VapBooked = NonNullable<NonNullable<EtfTaxWidget['meta']>['vapBooked']>;
+type VapBooked = NonNullable<
+  NonNullable<GermanCapitalTaxWidget['meta']>['vapBooked']
+>;
 
 /** A results block, matching the panels of the Monte Carlo report. */
 const PANEL_STYLE = {
@@ -70,16 +72,18 @@ const PANEL_STYLE = {
   gap: 15,
 } as const;
 
-type GermanEtfTaxReportProps = {
+type GermanCapitalTaxReportProps = {
   /** The dashboard widget being edited; undefined when opened without one. */
-  widget: EtfTaxWidget | undefined;
+  widget: GermanCapitalTaxWidget | undefined;
 };
 
 /**
  * The full-screen report. Mounted once the widget has loaded (keyed by its id),
  * so the editable config starts from the saved meta without an init effect.
  */
-export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
+export function GermanCapitalTaxReport({
+  widget,
+}: GermanCapitalTaxReportProps) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const format = useFormat();
@@ -90,7 +94,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
 
   // The tax year the page edits; per-year settings are read and saved for it.
   const [taxYear] = useState(() => yearOf(monthUtils.currentDay()));
-  const [config, setConfig] = useState<EtfTaxConfig>(() => {
+  const [config, setConfig] = useState<CapitalTaxConfig>(() => {
     const yearly = readYearlySettings(widget?.meta ?? null, taxYear);
     return {
       accounts: widget?.meta?.accounts ?? [],
@@ -114,7 +118,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
   const [positionTypes, setPositionTypes] = useState<
     Record<string, PositionType>
   >(() => widget?.meta?.positionTypes ?? {});
-  const [sell, setSell] = useState<EtfTaxSellConfig>(
+  const [sell, setSell] = useState<CapitalTaxSellConfig>(
     () => widget?.meta?.sell ?? {},
   );
   // Bumped after a sale is booked so the transactions are queried again.
@@ -134,7 +138,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
   // useReport resets to null on every input change. Keep showing the last
   // result meanwhile, so the table doesn't unmount (collapsing expanded lots
   // and jumping the scroll position) each time a price is edited.
-  const [data, setData] = useState<EtfTaxData | null>(null);
+  const [data, setData] = useState<CapitalTaxData | null>(null);
   const heldIsins = [...new Set(data?.positions.map(p => p.isin) ?? [])];
   // Start prices only matter for positions with a Vorabpauschale.
   const vapIsins = heldIsins.filter(isin =>
@@ -150,7 +154,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
       livePrices: _live,
       ...rest
     } = config;
-    return createEtfTaxSpreadsheet({
+    return createCapitalTaxSpreadsheet({
       reloadKey,
       ...rest,
       // A typed price overrides the live one.
@@ -173,7 +177,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
     basiszinsOverrides,
     reloadKey,
   ]);
-  const freshData = useReport<EtfTaxData>('etf_tax', getData);
+  const freshData = useReport<CapitalTaxData>('capital_tax', getData);
   if (freshData !== null && freshData !== data) {
     setData(freshData);
   }
@@ -245,7 +249,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
     }
   };
 
-  const title = widget?.meta?.name || t('German ETF Tax');
+  const title = widget?.meta?.name || t('German Capital Tax');
   const onSaveWidgetName = (newName: string) => {
     // The editable title only renders when a widget exists
     if (!widget) {
@@ -254,7 +258,10 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
     updateWidget({
       widget: {
         id: widget.id,
-        meta: { ...(widget.meta ?? {}), name: newName || t('German ETF Tax') },
+        meta: {
+          ...(widget.meta ?? {}),
+          name: newName || t('German Capital Tax'),
+        },
       },
     });
   };
@@ -350,7 +357,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
         }}
       >
         {!isNarrowWidth && (
-          <EtfTaxAccountsSidebar
+          <CapitalTaxAccountsSidebar
             accounts={allAccounts}
             selectedAccountIds={config.accounts}
             onChange={ids => setConfig(prev => ({ ...prev, accounts: ids }))}
@@ -385,7 +392,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
                 </Button>
               )}
             </View>
-            <EtfTaxConfiguration
+            <CapitalTaxConfiguration
               accounts={allAccounts}
               config={config}
               taxYear={taxYear}
@@ -439,7 +446,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
                   <Text style={sectionHeading}>
                     <Trans>Warnings</Trans>
                   </Text>
-                  <EtfTaxWarnings
+                  <CapitalTaxWarnings
                     data={data}
                     depotName={accountName}
                     fundName={fundName}
@@ -447,7 +454,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
                 </View>
               )}
 
-              <EtfTaxStats
+              <CapitalTaxStats
                 summary={summarizePositions(data.positions)}
                 vapYear={data.vapYear}
                 freibetrag={config.freibetrag}
@@ -474,7 +481,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
                     )}
                   </Text>
                 ) : (
-                  <EtfTaxPositionsTable
+                  <CapitalTaxPositionsTable
                     positions={data.positions}
                     fundName={fundName}
                     depotName={id =>
@@ -518,7 +525,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
                       )}
                     </MonteCarloHelpTooltip>
                   </View>
-                  <EtfTaxBookedVapTable
+                  <CapitalTaxBookedVapTable
                     positions={data.positions}
                     fundName={fundName}
                     depotName={id =>
@@ -533,7 +540,7 @@ export function GermanEtfTaxReport({ widget }: GermanEtfTaxReportProps) {
             </>
           )}
 
-          <EtfTaxExplanation
+          <CapitalTaxExplanation
             taxYear={taxYear}
             taxRate={config.taxRate}
             basiszinsOverrides={basiszinsOverrides}

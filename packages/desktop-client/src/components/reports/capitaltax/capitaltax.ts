@@ -1,4 +1,4 @@
-// German ETF taxation: FIFO lots per ISIN, booked and expected Vorabpauschale,
+// German capital gains tax: FIFO lots per ISIN, booked and expected Vorabpauschale,
 // maximum tax-free sale and missing-Vorabpauschale check.
 
 /** Teilfreistellung for equity ETFs (§ 20 InvStG). */
@@ -108,7 +108,7 @@ export type ActualVap = {
   total: number;
 };
 
-export type EtfTaxState = {
+export type CapitalTaxState = {
   groups: Map<string, Group>;
   txns: Trade[];
   warnings: string[];
@@ -359,7 +359,7 @@ function consume(
  * all sells on/before it), or null if nothing was bought by then.
  */
 export function snapshotLotsAt(
-  state: EtfTaxState,
+  state: CapitalTaxState,
   isin: string,
   date: string,
 ): Lot[] | null {
@@ -385,7 +385,7 @@ export function snapshotLotsAt(
 }
 
 export function hasActualVap(
-  state: EtfTaxState,
+  state: CapitalTaxState,
   isin: string,
   taxYear: number,
 ): boolean {
@@ -395,7 +395,7 @@ export function hasActualVap(
 }
 
 /** The known ISINs, sorted. */
-export function isinsOf(state: EtfTaxState): string[] {
+export function isinsOf(state: CapitalTaxState): string[] {
   return [...state.groups.keys()].sort();
 }
 
@@ -419,8 +419,8 @@ export function buildState(
   depotAccount: string,
   patterns: NotePatterns = DEFAULT_NOTE_PATTERNS,
   booked: BookedVap = {},
-): EtfTaxState {
-  const state: EtfTaxState = {
+): CapitalTaxState {
+  const state: CapitalTaxState = {
     groups: new Map(),
     txns: [],
     warnings: [],
@@ -469,7 +469,7 @@ function bookedToActual(booked: BookedVap): ActualVap[] {
 
 /** Turns a depot row matching the trade pattern into a trade (positive amount = buy), or warns. */
 function parseTrade(
-  state: EtfTaxState,
+  state: CapitalTaxState,
   idx: number,
   row: TxnRow,
   tradePattern: RegExp,
@@ -504,7 +504,7 @@ function parseTrade(
 }
 
 /** Buys open lots, sells consume the oldest lots and record the realized slices. */
-function replayFifo(state: EtfTaxState) {
+function replayFifo(state: CapitalTaxState) {
   for (const t of state.txns) {
     let group = state.groups.get(t.isin);
     if (!group) {
@@ -547,7 +547,7 @@ function replayFifo(state: EtfTaxState) {
  * Spreads each booked Vorabpauschale over the lots held on Dec 31 of its tax
  * year, weighting every lot by its purchase-year proration.
  */
-function attributeBookedVap(state: EtfTaxState) {
+function attributeBookedVap(state: CapitalTaxState) {
   for (const a of state.actualVap) {
     const group = state.groups.get(a.isin);
     if (!group) {
@@ -679,7 +679,7 @@ export function settlementDate(year: number): string {
  * are all sold are left out; their Vorabpauschale was settled with the sale.
  */
 export function vapYearsOf(
-  state: EtfTaxState,
+  state: CapitalTaxState,
   today: string,
   basiszinsOverrides: BasiszinsOverrides = {},
 ): MissingVapJob[] {
@@ -711,7 +711,7 @@ export function vapYearsOf(
 
 /** The years of vapYearsOf for which nothing has been booked yet. */
 export function missingVap(
-  state: EtfTaxState,
+  state: CapitalTaxState,
   today: string,
   basiszinsOverrides: BasiszinsOverrides = {},
 ): MissingVapJob[] {

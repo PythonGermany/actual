@@ -49,11 +49,11 @@ import {
   useUpdateDashboardWidgetsMutation,
 } from '#reports/mutations';
 
+import { CapitalTaxCard } from './capitaltax/CapitalTaxCard';
 import { NON_DRAGGABLE_AREA_CLASS_NAME } from './constants';
-import { DashboardHeader } from './DashboardHeader';
 import './overview.scss';
+import { DashboardHeader } from './DashboardHeader';
 import { DashboardSelector } from './DashboardSelector';
-import { EtfTaxCard } from './etftax/EtfTaxCard';
 import { LoadingIndicator } from './LoadingIndicator';
 import { AgeOfMoneyCard } from './reports/AgeOfMoneyCard';
 import { BalanceForecastCard } from './reports/BalanceForecastCard';
@@ -124,7 +124,7 @@ export function Overview({ dashboard }: OverviewProps) {
     useReports();
 
   const sankeyFeatureFlag = useFeatureFlag('sankeyReport');
-  const etfTaxFeatureFlag = useFeatureFlag('germanEtfTaxReport');
+  const capitalTaxFeatureFlag = useFeatureFlag('germanCapitalTaxReport');
 
   const customReportMap = useMemo(
     () => new Map(customReports.map(report => [report.id, report])),
@@ -656,11 +656,11 @@ export function Overview({ dashboard }: OverviewProps) {
                                   },
                                 ]
                               : []),
-                            ...(etfTaxFeatureFlag
+                            ...(capitalTaxFeatureFlag
                               ? [
                                   {
-                                    name: 'etf-tax-card' as const,
-                                    text: t('German ETF tax card'),
+                                    name: 'german-capital-tax-card' as const,
+                                    text: t('German capital tax card'),
                                   },
                                 ]
                               : []),
@@ -936,9 +936,9 @@ export function Overview({ dashboard }: OverviewProps) {
                               onMetaChange(item, newMeta)
                             }
                           />
-                        ) : widget.type === 'etf-tax-card' &&
-                          etfTaxFeatureFlag ? (
-                          <EtfTaxCard
+                        ) : widget.type === 'german-capital-tax-card' &&
+                          capitalTaxFeatureFlag ? (
+                          <CapitalTaxCard
                             widgetId={item.i}
                             isEditing={isEditing}
                             meta={widget.meta}

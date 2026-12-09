@@ -8,7 +8,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { amountToInteger } from '@actual-app/core/shared/util';
-import type { EtfTaxWidget } from '@actual-app/core/types/models';
+import type { GermanCapitalTaxWidget } from '@actual-app/core/types/models';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
@@ -18,17 +18,17 @@ import { ReportCardName } from '#components/reports/ReportCardName';
 import { useReport } from '#components/reports/useReport';
 import { useFormat } from '#hooks/useFormat';
 
-import { DEFAULT_TAX_RATE, hasVap, positionTypeOf, yearOf } from './etftax';
-import type { PositionType } from './etftax';
-import { summarizePositions } from './etftax-positions';
-import type { EtfTaxData } from './etftax-positions';
-import { createEtfTaxSpreadsheet } from './etftax-spreadsheet';
+import { DEFAULT_TAX_RATE, hasVap, positionTypeOf, yearOf } from './capitaltax';
+import type { PositionType } from './capitaltax';
+import { summarizePositions } from './capitaltax-positions';
+import type { CapitalTaxData } from './capitaltax-positions';
+import { createCapitalTaxSpreadsheet } from './capitaltax-spreadsheet';
 import {
   basiszinsOverridesOf,
   readYearlySettings,
   startPricesByYearOf,
-} from './etftax-yearly';
-import { formatShares } from './etftaxStyles';
+} from './capitaltax-yearly';
+import { formatShares } from './capitaltaxStyles';
 import { useFundNames } from './useFundNames';
 import { useLivePrices, useLiveStartPrices } from './useLivePrices';
 
@@ -36,19 +36,19 @@ const EMPTY_IDS: string[] = [];
 const EMPTY_PRICES: Record<string, number> = {};
 const EMPTY_POSITION_TYPES: Record<string, PositionType> = {};
 
-type EtfTaxCardProps = {
+type CapitalTaxCardProps = {
   widgetId: string;
   isEditing?: boolean;
-  meta: EtfTaxWidget['meta'];
-  onMetaChange: (newMeta: EtfTaxWidget['meta']) => void;
+  meta: GermanCapitalTaxWidget['meta'];
+  onMetaChange: (newMeta: GermanCapitalTaxWidget['meta']) => void;
 };
 
-export function EtfTaxCard({
+export function CapitalTaxCard({
   widgetId,
   isEditing,
   meta,
   onMetaChange,
-}: EtfTaxCardProps) {
+}: CapitalTaxCardProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const fundName = useFundNames();
@@ -70,7 +70,7 @@ export function EtfTaxCard({
 
   // The last result is kept while reloading: the live prices are fetched
   // for its ISINs, which must not drop out in between.
-  const [data, setData] = useState<EtfTaxData | null>(null);
+  const [data, setData] = useState<CapitalTaxData | null>(null);
   const heldIsins = [...new Set(data?.positions.map(p => p.isin) ?? [])];
   const positionTypes = meta?.positionTypes ?? EMPTY_POSITION_TYPES;
   // Start prices only matter for positions with a Vorabpauschale.
@@ -82,7 +82,7 @@ export function EtfTaxCard({
 
   const params = useMemo(
     () =>
-      createEtfTaxSpreadsheet({
+      createCapitalTaxSpreadsheet({
         accounts: accountIds,
         freibetrag,
         taxRate,
@@ -108,7 +108,7 @@ export function EtfTaxCard({
       positionTypes,
     ],
   );
-  const freshData = useReport<EtfTaxData>('etf_tax', params);
+  const freshData = useReport<CapitalTaxData>('capital_tax', params);
   if (freshData !== null && freshData !== data) {
     setData(freshData);
   }
@@ -126,14 +126,14 @@ export function EtfTaxCard({
       widgetId={widgetId}
       isEditing={isEditing}
       disableClick={nameMenuOpen}
-      to={`/reports/german-etf-tax/${widgetId}`}
+      to={`/reports/german-capital-tax/${widgetId}`}
       onRename={() => setNameMenuOpen(true)}
     >
       <View style={{ flex: 1, padding: 20, overflow: 'hidden', gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <ReportCardName
-              name={meta?.name || t('German ETF Tax')}
+              name={meta?.name || t('German Capital Tax')}
               isEditing={nameMenuOpen}
               onChange={newName => {
                 onMetaChange({ ...meta, name: newName });

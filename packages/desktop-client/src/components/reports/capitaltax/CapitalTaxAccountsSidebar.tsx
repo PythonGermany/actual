@@ -8,18 +8,18 @@ import type { AccountEntity } from '@actual-app/core/types/models';
 import { AccountSelector } from '#components/reports/AccountSelector';
 import { MonteCarloHelpTooltip } from '#components/reports/reports/monte-carlo/MonteCarloHelpTooltip';
 
-type EtfTaxAccountsSidebarProps = {
+type CapitalTaxAccountsSidebarProps = {
   accounts: AccountEntity[];
   selectedAccountIds: string[];
   onChange: (accountIds: string[]) => void;
 };
 
 /** The depot account checklist as a full-height left sidebar, laid out like the custom report's. */
-export function EtfTaxAccountsSidebar({
+export function CapitalTaxAccountsSidebar({
   accounts,
   selectedAccountIds,
   onChange,
-}: EtfTaxAccountsSidebarProps) {
+}: CapitalTaxAccountsSidebarProps) {
   return (
     <View
       style={{
@@ -49,7 +49,7 @@ export function EtfTaxAccountsSidebar({
         </MonteCarloHelpTooltip>
       </View>
       <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
-        <Trans>Tick the accounts that hold your ETFs.</Trans>
+        <Trans>Tick the accounts that hold your ETFs and stocks.</Trans>
       </Text>
       <View style={{ marginTop: 10, minHeight: 200, flexGrow: 1 }}>
         <AccountSelector

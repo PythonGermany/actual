@@ -16,7 +16,7 @@ import {
   vapTotal,
   vapYearsOf,
   yearOf,
-} from './etftax';
+} from './capitaltax';
 import type {
   BasiszinsOverrides,
   BookedVap,
@@ -26,12 +26,12 @@ import type {
   PositionType,
   TxnRow,
   VapProjection,
-} from './etftax';
+} from './capitaltax';
 
 export const DEFAULT_FREIBETRAG = 1000;
 
 /** An open FIFO lot (fully sold lots are left out). */
-export type EtfTaxOpenLot = {
+export type CapitalTaxOpenLot = {
   date: string;
   qtyOrig: number;
   qtyRem: number;
@@ -43,7 +43,7 @@ export type EtfTaxOpenLot = {
   prorated: number;
 };
 
-export type EtfTaxPosition = {
+export type CapitalTaxPosition = {
   depotId: string;
   isin: string;
   type: PositionType;
@@ -62,12 +62,12 @@ export type EtfTaxPosition = {
   consumed: number | null;
   /** Expected Vorabpauschale next January; null without a start-of-year price or for types without one. */
   projection: VapProjection | null;
-  lots: EtfTaxOpenLot[];
+  lots: CapitalTaxOpenLot[];
   /** The settled tax years a Vorabpauschale booking is expected for, newest first. */
-  vapYears: EtfTaxVapYear[];
+  vapYears: CapitalTaxVapYear[];
 };
 
-export type EtfTaxVapYear = {
+export type CapitalTaxVapYear = {
   taxYear: number;
   /** The day the bank books it (in January of the next year). */
   settle: string;
@@ -77,8 +77,8 @@ export type EtfTaxVapYear = {
   estimate: number | null;
 };
 
-export type EtfTaxData = {
-  positions: EtfTaxPosition[];
+export type CapitalTaxData = {
+  positions: CapitalTaxPosition[];
   missing: Array<MissingVapJob & { depotId: string }>;
   warnings: string[];
   /** The tax year whose Vorabpauschale is projected (booked next January). */
@@ -87,7 +87,7 @@ export type EtfTaxData = {
   patternError?: string;
 };
 
-export type EtfTaxSummary = {
+export type CapitalTaxSummary = {
   positionCount: number;
   /** Positions without an entered price; they are left out of the sums. */
   unpricedCount: number;
@@ -114,8 +114,10 @@ export type EtfTaxSummary = {
 };
 
 /** Totals for the headline stats of the report. */
-export function summarizePositions(positions: EtfTaxPosition[]): EtfTaxSummary {
-  const summary: EtfTaxSummary = {
+export function summarizePositions(
+  positions: CapitalTaxPosition[],
+): CapitalTaxSummary {
+  const summary: CapitalTaxSummary = {
     positionCount: positions.length,
     unpricedCount: 0,
     marketValue: 0,
@@ -161,7 +163,7 @@ export function summarizePositions(positions: EtfTaxPosition[]): EtfTaxSummary {
   return summary;
 }
 
-export type ComputeEtfTaxOptions = {
+export type ComputeCapitalTaxOptions = {
   accounts: string[];
   freibetrag: number;
   /** Current price per ISIN. */
@@ -183,7 +185,7 @@ export type ComputeEtfTaxOptions = {
 };
 
 /** Runs the ledger per depot and evaluates every position at its entered prices. */
-export function computeEtfTax(
+export function computeCapitalTax(
   rows: TxnRow[],
   {
     accounts,
@@ -197,15 +199,15 @@ export function computeEtfTax(
     vapBooked = {},
     startPricesByYear = {},
     positionTypes = {},
-  }: ComputeEtfTaxOptions,
-): EtfTaxData {
+  }: ComputeCapitalTaxOptions,
+): CapitalTaxData {
   const taxYear = yearOf(today);
   const { rate: basiszins, known: basiszinsKnown } = basiszinsFor(
     taxYear,
     basiszinsOverrides,
   );
   const rowsByDepot = splitByDepot(rows, accounts);
-  const result: EtfTaxData = {
+  const result: CapitalTaxData = {
     positions: [],
     missing: [],
     warnings: [],
@@ -231,7 +233,7 @@ export function computeEtfTax(
     const vapYears = vapYearsOf(state, today, basiszinsOverrides).filter(job =>
       vapApplies(job.isin),
     );
-    const vapYearsFor = (isin: string): EtfTaxVapYear[] =>
+    const vapYearsFor = (isin: string): CapitalTaxVapYear[] =>
       vapYears
         .filter(job => job.isin === isin)
         .map(job => {

@@ -24,21 +24,21 @@ import {
   taxableGain,
   teilfreistellungOf,
   vapTotal,
-} from './etftax';
-import type { Group, Lot, TxnRow } from './etftax';
-import { computeEtfTax, summarizePositions } from './etftax-positions';
+} from './capitaltax';
+import type { Group, Lot, TxnRow } from './capitaltax';
+import { computeCapitalTax, summarizePositions } from './capitaltax-positions';
 import {
   buildSaleTransactions,
   expectedSaleTax,
   freibetragAfterSale,
   planSale,
   saleNote,
-} from './etftax-sell';
+} from './capitaltax-sell';
 import {
   basiszinsOverridesOf,
   readYearlySettings,
   writeYearlySettings,
-} from './etftax-yearly';
+} from './capitaltax-yearly';
 
 function row(
   account: string,
@@ -197,9 +197,9 @@ describe('ledger', () => {
   });
 });
 
-describe('computeEtfTax', () => {
+describe('computeCapitalTax', () => {
   it('reports open lots and the max tax-free sale per position', () => {
-    const data = computeEtfTax(sampleRows(), {
+    const data = computeCapitalTax(sampleRows(), {
       ...BASE_OPTIONS,
       freibetrag: 1000,
       prices: { IE00EXAMPLE1: 150 },
@@ -269,7 +269,7 @@ describe('projectVap', () => {
   });
 
   it('is part of every position with a start price', () => {
-    const data = computeEtfTax(
+    const data = computeCapitalTax(
       [...sampleRows(), row('Depot', '2025-01-10', '4x #FR00EXAMPLE3', 400)],
       {
         ...BASE_OPTIONS,
@@ -302,7 +302,7 @@ describe('booked Vorabpauschale years', () => {
     row('Depot', '2024-04-02', '10x #DE00EXAMPLE2', 1000),
     row('Depot', '2024-04-02', '4x #FR00EXAMPLE3', 400),
   ];
-  const data = computeEtfTax(rows, {
+  const data = computeCapitalTax(rows, {
     ...BASE_OPTIONS,
     vapBooked: { Depot: { '2025': { DE00EXAMPLE2: 12.5, FR00EXAMPLE3: 0 } } },
     startPricesByYear: { '2024': { DE00EXAMPLE2: 100 } },
@@ -410,7 +410,7 @@ describe('summarizePositions', () => {
     ];
     // IE…: 3 shares, all tax-free at 150. A: 10 shares bought at 100, at 200 each
     // share is 70 taxable, so a 100 allowance covers only part. B has no price.
-    const data = computeEtfTax(rows, {
+    const data = computeCapitalTax(rows, {
       ...BASE_OPTIONS,
       freibetrag: 100,
       prices: { IE00EXAMPLE1: 150, DE00EXAMPLE2: 200 },
@@ -437,7 +437,7 @@ describe('position types', () => {
     row('Depot', '2024-04-02', '10x #DE00EXAMPLE2', 1000),
     row('Depot', '2024-04-02', '10x #FR00EXAMPLE3', 1000),
   ];
-  const data = computeEtfTax(rows, {
+  const data = computeCapitalTax(rows, {
     ...BASE_OPTIONS,
     freibetrag: 0,
     prices: { IE00EXAMPLE1: 200, DE00EXAMPLE2: 200, FR00EXAMPLE3: 200 },
@@ -502,7 +502,7 @@ describe('position types', () => {
   });
 
   it('does not count types without a Vorabpauschale as missing a start price', () => {
-    const unpriced = computeEtfTax(rows, {
+    const unpriced = computeCapitalTax(rows, {
       ...BASE_OPTIONS,
       positionTypes: { DE00EXAMPLE2: 'distributing', FR00EXAMPLE3: 'stock' },
     });

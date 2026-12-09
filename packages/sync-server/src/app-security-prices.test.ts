@@ -3,7 +3,7 @@ import request from 'supertest';
 import * as undici from 'undici';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { handlers as app } from './app-etf-prices';
+import { handlers as app } from './app-security-prices';
 import { assertUrlAllowed } from './util/ssrf';
 
 vi.mock('undici', async importOriginal => ({
@@ -53,7 +53,7 @@ function post(body: Record<string, unknown>, token = 'valid') {
   return request(app).post('/fetch').set('X-Actual-Token', token).send(body);
 }
 
-describe('app-etf-prices', () => {
+describe('app-security-prices', () => {
   beforeEach(() => {
     vi.mocked(undici.fetch).mockReset();
     vi.mocked(assertUrlAllowed).mockReset();

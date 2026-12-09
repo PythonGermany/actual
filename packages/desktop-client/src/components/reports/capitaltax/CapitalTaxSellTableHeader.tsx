@@ -24,7 +24,7 @@ const HEADER_LABEL_STYLE = {
   whiteSpace: 'nowrap',
 } as const;
 
-export function EtfTaxSellTableHeader() {
+export function CapitalTaxSellTableHeader() {
   return (
     <TableHeader>
       <Field width={SELL_COLUMNS.part}>

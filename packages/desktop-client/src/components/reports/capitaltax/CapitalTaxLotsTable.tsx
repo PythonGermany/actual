@@ -9,12 +9,12 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import type { VapProjection } from './etftax';
-import type { EtfTaxOpenLot } from './etftax-positions';
-import { formatShares } from './etftaxStyles';
+import type { VapProjection } from './capitaltax';
+import type { CapitalTaxOpenLot } from './capitaltax-positions';
+import { formatShares } from './capitaltaxStyles';
 
-type EtfTaxLotsTableProps = {
-  lots: EtfTaxOpenLot[];
+type CapitalTaxLotsTableProps = {
+  lots: CapitalTaxOpenLot[];
   /** Current price, or null when none is entered. */
   price: number | null;
   /** Expected Vorabpauschale of the position; null without a start-of-year price. */
@@ -48,13 +48,13 @@ const VAP_COLUMNS = new Set([4, 8, 9]);
  * from buy prices only). A row per lot on wide screens, a small block of
  * labelled values per lot on narrow ones.
  */
-export function EtfTaxLotsTable({
+export function CapitalTaxLotsTable({
   lots,
   price,
   projection,
   withVap,
   money,
-}: EtfTaxLotsTableProps) {
+}: CapitalTaxLotsTableProps) {
   const isShown = (i: number) => withVap || !VAP_COLUMNS.has(i);
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();

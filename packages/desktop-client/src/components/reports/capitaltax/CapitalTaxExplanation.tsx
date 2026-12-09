@@ -8,11 +8,15 @@ import { View } from '@actual-app/components/view';
 
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import { maxTaxFreeQty, projectVap, TEILFREISTELLUNG_EQUITY } from './etftax';
-import type { BasiszinsOverrides, Group } from './etftax';
-import { formatShares } from './etftaxStyles';
+import {
+  maxTaxFreeQty,
+  projectVap,
+  TEILFREISTELLUNG_EQUITY,
+} from './capitaltax';
+import type { BasiszinsOverrides, Group } from './capitaltax';
+import { formatShares } from './capitaltaxStyles';
 
-type EtfTaxExplanationProps = {
+type CapitalTaxExplanationProps = {
   /** The current tax year; the Vorabpauschale example uses its Basiszins. */
   taxYear: number;
   taxRate: number;
@@ -46,12 +50,12 @@ const EXAMPLE_STYLE = {
 };
 
 /** The "How is this calculated?" panel at the bottom of the report. */
-export function EtfTaxExplanation({
+export function CapitalTaxExplanation({
   taxYear,
   taxRate,
   basiszinsOverrides,
   money,
-}: EtfTaxExplanationProps) {
+}: CapitalTaxExplanationProps) {
   const percent = (value: number, digits: number) =>
     `${Number((value * 100).toFixed(digits))}%`;
   const year = taxYear;

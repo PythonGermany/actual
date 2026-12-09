@@ -8,11 +8,14 @@ import { View } from '@actual-app/components/view';
 
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import type { EtfTaxPosition, EtfTaxVapYear } from './etftax-positions';
-import { EtfTaxLookupLink } from './EtfTaxLookupLink';
+import type {
+  CapitalTaxPosition,
+  CapitalTaxVapYear,
+} from './capitaltax-positions';
+import { CapitalTaxLookupLink } from './CapitalTaxLookupLink';
 
-type EtfTaxBookedVapTableProps = {
-  positions: EtfTaxPosition[];
+type CapitalTaxBookedVapTableProps = {
+  positions: CapitalTaxPosition[];
   /** Depot name per account id; only shown when more than one depot is selected. */
   depotName: (depotId: string) => string | null;
   /** Fund name from the ISIN tag's description, if any. */
@@ -36,14 +39,14 @@ const NARROW_INPUT_WIDTH = 130;
  * One input per fund and settled tax year for the Vorabpauschale the bank
  * booked: a grid on wide screens, a block per fund on narrow ones.
  */
-export function EtfTaxBookedVapTable({
+export function CapitalTaxBookedVapTable({
   positions,
   depotName,
   fundName,
   money,
   priceLookupUrl,
   onBookedChange,
-}: EtfTaxBookedVapTableProps) {
+}: CapitalTaxBookedVapTableProps) {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const years = [
@@ -51,7 +54,7 @@ export function EtfTaxBookedVapTable({
   ].sort((a, b) => b - a);
 
   // Fund name with its lookup link, and the subtitle.
-  const fundTitle = (position: EtfTaxPosition) => {
+  const fundTitle = (position: CapitalTaxPosition) => {
     const depot = depotName(position.depotId);
     const name = fundName(position.isin);
     const subtitle = [name ? position.isin : null, depot]
@@ -61,7 +64,10 @@ export function EtfTaxBookedVapTable({
       <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ fontWeight: 600 }}>{name ?? position.isin}</Text>
-          <EtfTaxLookupLink isin={position.isin} template={priceLookupUrl} />
+          <CapitalTaxLookupLink
+            isin={position.isin}
+            template={priceLookupUrl}
+          />
         </View>
         {subtitle && (
           <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
@@ -72,7 +78,10 @@ export function EtfTaxBookedVapTable({
     );
   };
 
-  const bookedInput = (position: EtfTaxPosition, entry: EtfTaxVapYear) => (
+  const bookedInput = (
+    position: CapitalTaxPosition,
+    entry: CapitalTaxVapYear,
+  ) => (
     <Input
       key={entry.booked ?? 'none'}
       defaultValue={entry.booked === null ? '' : String(entry.booked)}

@@ -15,7 +15,7 @@ const DEFAULT_FEATURE_FLAG_STATE: Record<FeatureFlag, boolean> = {
   sankeyReport: false,
   mobileCalculator: false,
   monteCarloReport: false,
-  germanEtfTaxReport: false,
+  germanCapitalTaxReport: false,
 };
 
 export function useFeatureFlag(name: FeatureFlag): boolean {

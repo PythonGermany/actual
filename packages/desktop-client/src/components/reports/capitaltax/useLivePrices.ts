@@ -3,7 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import type { QueryObserverResult } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 
-import { isinUrl, readJsonPath, startPriceVars } from './etftax';
+import { isinUrl, readJsonPath, startPriceVars } from './capitaltax';
 
 export type LivePricesConfig = {
   enabled?: boolean;
@@ -63,9 +63,9 @@ export async function fetchLivePrice(
   url: string,
   jsonPath: string,
 ): Promise<number> {
-  let result: Awaited<ReturnType<typeof send<'etf-price-fetch'>>>;
+  let result: Awaited<ReturnType<typeof send<'security-price-fetch'>>>;
   try {
-    result = await send('etf-price-fetch', { url });
+    result = await send('security-price-fetch', { url });
   } catch (error) {
     // The backend rejects with plain objects ({ type, message }), not Errors.
     const message =
@@ -188,7 +188,7 @@ function useRemotePrices(
     queries: isins.map(isin => {
       const url = isinUrl(isin, template, vars) ?? '';
       return {
-        queryKey: ['etftax-live-price', url, jsonPath],
+        queryKey: ['capitaltax-live-price', url, jsonPath],
         // Failures are results too, so they show next to the price input.
         queryFn: async (): Promise<LiveResult> => {
           try {

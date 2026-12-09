@@ -197,11 +197,11 @@ async function deleteReport(id: CustomReportEntity['id']) {
 }
 
 /**
- * Fetches JSON from a price API through the sync server, for the German ETF
- * Tax widget's live prices. Price APIs don't allow cross-origin requests, so
- * the browser can't call them directly.
+ * Fetches JSON from a price API through the sync server, for the German
+ * Capital Tax widget's live prices. Price APIs don't allow cross-origin
+ * requests, so the browser can't call them directly.
  */
-async function fetchEtfPrice({
+async function fetchSecurityPrice({
   url,
 }: {
   url: string;
@@ -216,7 +216,7 @@ async function fetchEtfPrice({
   }
   try {
     const data = await post(
-      serverConfig.ETF_PRICES_SERVER + '/fetch',
+      serverConfig.SECURITY_PRICES_SERVER + '/fetch',
       { url },
       { 'X-ACTUAL-TOKEN': userToken },
       15_000,
@@ -236,7 +236,7 @@ export type ReportsHandlers = {
   'report/create': typeof createReport;
   'report/update': typeof updateReport;
   'report/delete': typeof deleteReport;
-  'etf-price-fetch': typeof fetchEtfPrice;
+  'security-price-fetch': typeof fetchSecurityPrice;
 };
 
 // Expose functions to the client
@@ -246,4 +246,4 @@ app.method('report/get', getReports);
 app.method('report/create', mutator(undoable(createReport)));
 app.method('report/update', mutator(undoable(updateReport)));
 app.method('report/delete', mutator(undoable(deleteReport)));
-app.method('etf-price-fetch', fetchEtfPrice);
+app.method('security-price-fetch', fetchSecurityPrice);

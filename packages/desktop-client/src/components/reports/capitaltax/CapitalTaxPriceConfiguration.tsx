@@ -16,11 +16,11 @@ import {
   GROUP_HEADING_STYLE,
 } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import { isinUrl, startPriceVars } from './etftax';
+import { isinUrl, startPriceVars } from './capitaltax';
 import { describeLiveError, fetchLivePrice } from './useLivePrices';
 import type { LivePricesConfig } from './useLivePrices';
 
-type EtfTaxPriceConfigurationProps = {
+type CapitalTaxPriceConfigurationProps = {
   priceLookupUrl?: string;
   livePrices?: LivePricesConfig;
   /** A held ISIN to try the price APIs with. */
@@ -44,13 +44,13 @@ type TestResult =
   | { state: 'error'; message: string };
 
 /** The Remote lookup tab: the quote page link and optional fetched prices. */
-export function EtfTaxPriceConfiguration({
+export function CapitalTaxPriceConfiguration({
   priceLookupUrl,
   livePrices,
   sampleIsin,
   taxYear,
   onChange,
-}: EtfTaxPriceConfigurationProps) {
+}: CapitalTaxPriceConfigurationProps) {
   const { t } = useTranslation();
   const [tests, setTests] = useState<Partial<Record<PriceKind, TestResult>>>(
     {},
@@ -166,7 +166,7 @@ export function EtfTaxPriceConfiguration({
           <Trans>Live & historical prices</Trans>
         </Text>
         <LabeledCheckbox
-          id="etftax-live-prices"
+          id="capitaltax-live-prices"
           checked={Boolean(live.enabled)}
           onChange={() => setLive({ enabled: !live.enabled || undefined })}
         >

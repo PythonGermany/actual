@@ -25,31 +25,31 @@ import {
   DEFAULT_TAX_RATE,
   DEFAULT_TRADE_PATTERN,
   KNOWN_BASISZINS,
-} from './etftax';
-import type { EtfTaxSellConfig } from './etftax-sell';
-import type { EtfTaxConfig } from './etftax-spreadsheet';
-import { EtfTaxPriceConfiguration } from './EtfTaxPriceConfiguration';
-import { EtfTaxSellConfiguration } from './EtfTaxSellConfiguration';
+} from './capitaltax';
+import type { CapitalTaxSellConfig } from './capitaltax-sell';
+import type { CapitalTaxConfig } from './capitaltax-spreadsheet';
+import { CapitalTaxPriceConfiguration } from './CapitalTaxPriceConfiguration';
+import { CapitalTaxSellConfiguration } from './CapitalTaxSellConfiguration';
 
 type ConfigurationTab = 'depots' | 'patterns' | 'selling' | 'lookup';
 
 const PATTERN_FIELD_STYLE = { width: 520, maxWidth: '100%' } as const;
 
-type EtfTaxConfigurationProps = {
+type CapitalTaxConfigurationProps = {
   accounts: AccountEntity[];
-  config: EtfTaxConfig;
+  config: CapitalTaxConfig;
   /** The tax year the per-year fields (Freibetrag, Basiszins) apply to. */
   taxYear: number;
   /** Show the depot checklist here; on wide screens it lives in the sidebar instead. */
   showAccounts: boolean;
-  onConfigChange: (patch: Partial<EtfTaxConfig>) => void;
-  sell: EtfTaxSellConfig;
-  onSellChange: (patch: Partial<EtfTaxSellConfig>) => void;
+  onConfigChange: (patch: Partial<CapitalTaxConfig>) => void;
+  sell: CapitalTaxSellConfig;
+  onSellChange: (patch: Partial<CapitalTaxSellConfig>) => void;
   /** A held ISIN to test the price API with. */
   sampleIsin?: string;
 };
 
-export function EtfTaxConfiguration({
+export function CapitalTaxConfiguration({
   accounts,
   config,
   taxYear,
@@ -58,7 +58,7 @@ export function EtfTaxConfiguration({
   sell,
   onSellChange,
   sampleIsin,
-}: EtfTaxConfigurationProps) {
+}: CapitalTaxConfigurationProps) {
   const { t } = useTranslation();
   const builtInBasiszins: number | undefined = KNOWN_BASISZINS[taxYear];
   const latestKnownPercent = `${(basiszinsFor(taxYear).rate * 100).toFixed(2)}`;
@@ -133,8 +133,8 @@ export function EtfTaxConfiguration({
         {activeTab === 'depots' ? (
           showAccounts ? (
             <Trans>
-              Which accounts hold your ETFs, how much of your Freibetrag is left
-              this year and your tax rate.
+              Which accounts hold your ETFs and stocks, how much of your
+              Freibetrag is left this year and your tax rate.
             </Trans>
           ) : (
             <Trans>
@@ -162,9 +162,9 @@ export function EtfTaxConfiguration({
       </Text>
 
       {activeTab === 'selling' ? (
-        <EtfTaxSellConfiguration sell={sell} onSellChange={onSellChange} />
+        <CapitalTaxSellConfiguration sell={sell} onSellChange={onSellChange} />
       ) : activeTab === 'lookup' ? (
-        <EtfTaxPriceConfiguration
+        <CapitalTaxPriceConfiguration
           priceLookupUrl={config.priceLookupUrl}
           livePrices={config.livePrices}
           sampleIsin={sampleIsin}

@@ -20,12 +20,15 @@ import {
 import { Field, Row } from '#components/table';
 import { useCategories } from '#hooks/useCategories';
 
-import type { EtfTaxSellConfig } from './etftax-sell';
-import { EtfTaxSellTableHeader, SELL_COLUMNS } from './EtfTaxSellTableHeader';
+import type { CapitalTaxSellConfig } from './capitaltax-sell';
+import {
+  CapitalTaxSellTableHeader,
+  SELL_COLUMNS,
+} from './CapitalTaxSellTableHeader';
 
-type EtfTaxSellConfigurationProps = {
-  sell: EtfTaxSellConfig;
-  onSellChange: (patch: Partial<EtfTaxSellConfig>) => void;
+type CapitalTaxSellConfigurationProps = {
+  sell: CapitalTaxSellConfig;
+  onSellChange: (patch: Partial<CapitalTaxSellConfig>) => void;
 };
 
 const ROW_HEIGHT = 43;
@@ -46,10 +49,10 @@ type Part = {
  * The Selling tab: payout account and the split parts, as a table on wide
  * screens and as one card per part on narrow ones.
  */
-export function EtfTaxSellConfiguration({
+export function CapitalTaxSellConfiguration({
   sell,
   onSellChange,
-}: EtfTaxSellConfigurationProps) {
+}: CapitalTaxSellConfigurationProps) {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const { data: { grouped: categoryGroups } = { grouped: [] } } =
@@ -282,7 +285,7 @@ export function EtfTaxSellConfiguration({
           }}
         >
           <View style={{ minWidth: 'fit-content' }}>
-            <EtfTaxSellTableHeader />
+            <CapitalTaxSellTableHeader />
             {parts.map(partRow)}
           </View>
         </View>

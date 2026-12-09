@@ -5,10 +5,15 @@ import { integerToAmount } from '@actual-app/core/shared/util';
 import { runAll } from '#components/reports/util';
 import type { useSpreadsheet } from '#hooks/useSpreadsheet';
 
-import { compileNotePatterns, DEFAULT_NOTE_PATTERNS } from './etftax';
-import type { BookedVap, NotePatterns, PositionType, TxnRow } from './etftax';
-import { computeEtfTax } from './etftax-positions';
-import type { EtfTaxData } from './etftax-positions';
+import { compileNotePatterns, DEFAULT_NOTE_PATTERNS } from './capitaltax';
+import type {
+  BookedVap,
+  NotePatterns,
+  PositionType,
+  TxnRow,
+} from './capitaltax';
+import { computeCapitalTax } from './capitaltax-positions';
+import type { CapitalTaxData } from './capitaltax-positions';
 import type { LivePricesConfig } from './useLivePrices';
 
 type QueryRow = {
@@ -19,7 +24,7 @@ type QueryRow = {
   is_child: boolean;
 };
 
-export type EtfTaxConfig = {
+export type CapitalTaxConfig = {
   accounts: string[];
   freibetrag: number;
   taxRate: number;
@@ -32,7 +37,7 @@ export type EtfTaxConfig = {
   livePrices?: LivePricesConfig;
 };
 
-export function createEtfTaxSpreadsheet({
+export function createCapitalTaxSpreadsheet({
   accounts,
   freibetrag,
   taxRate,
@@ -43,7 +48,7 @@ export function createEtfTaxSpreadsheet({
   vapBooked,
   startPricesByYear,
   positionTypes,
-}: Omit<EtfTaxConfig, 'basiszinsOverride'> & {
+}: Omit<CapitalTaxConfig, 'basiszinsOverride'> & {
   prices: Record<string, number>;
   startPrices: Record<string, number>;
   /** Basiszins overrides of all tax years. */
@@ -62,12 +67,12 @@ export function createEtfTaxSpreadsheet({
 }) {
   return async (
     _spreadsheet: ReturnType<typeof useSpreadsheet>,
-    setData: (data: EtfTaxData) => void,
+    setData: (data: CapitalTaxData) => void,
   ) => {
     const today = monthUtils.currentDay();
     const compiled = compileNotePatterns({ trade: tradePattern });
     const compute = (rows: TxnRow[], patterns: NotePatterns) =>
-      computeEtfTax(rows, {
+      computeCapitalTax(rows, {
         accounts,
         freibetrag,
         prices,

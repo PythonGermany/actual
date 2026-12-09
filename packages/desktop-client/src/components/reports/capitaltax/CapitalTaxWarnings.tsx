@@ -4,20 +4,20 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
-import type { EtfTaxData } from './etftax-positions';
+import type { CapitalTaxData } from './capitaltax-positions';
 
-type EtfTaxWarningsProps = {
-  data: EtfTaxData;
+type CapitalTaxWarningsProps = {
+  data: CapitalTaxData;
   depotName: (depotId: string) => string;
   /** Fund name from the ISIN tag's description, if any. */
   fundName: (isin: string) => string | null;
 };
 
-export function EtfTaxWarnings({
+export function CapitalTaxWarnings({
   data,
   depotName,
   fundName,
-}: EtfTaxWarningsProps) {
+}: CapitalTaxWarningsProps) {
   const { t } = useTranslation();
 
   return (

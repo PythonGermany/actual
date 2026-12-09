@@ -23,24 +23,24 @@ import { usePayees } from '#hooks/usePayees';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
-import { parseNum, yearOf } from './etftax';
-import type { NotePatterns } from './etftax';
-import type { EtfTaxPosition } from './etftax-positions';
+import { parseNum, yearOf } from './capitaltax';
+import type { NotePatterns } from './capitaltax';
+import type { CapitalTaxPosition } from './capitaltax-positions';
 import {
   buildSaleTransactions,
   expectedSaleTax,
   freibetragAfterSale,
   planSale,
   saleNote,
-} from './etftax-sell';
-import type { EtfTaxSellConfig, SaleError } from './etftax-sell';
-import { formatShares } from './etftaxStyles';
+} from './capitaltax-sell';
+import type { CapitalTaxSellConfig, SaleError } from './capitaltax-sell';
+import { formatShares } from './capitaltaxStyles';
 
-type EtfTaxSellFormProps = {
-  position: EtfTaxPosition;
+type CapitalTaxSellFormProps = {
+  position: CapitalTaxPosition;
   /** Fund name from the ISIN tag's description, if any. */
   fundName: string | null;
-  sell: EtfTaxSellConfig;
+  sell: CapitalTaxSellConfig;
   patterns: NotePatterns;
   accountName: (id: string) => string;
   money: (value: number) => string;
@@ -55,7 +55,7 @@ type EtfTaxSellFormProps = {
 const INPUT_STYLE = { width: 130, textAlign: 'right' } as const;
 
 /** Inline form under a position that books a sale in the payout account. */
-export function EtfTaxSellForm({
+export function CapitalTaxSellForm({
   position,
   fundName,
   sell,
@@ -66,7 +66,7 @@ export function EtfTaxSellForm({
   taxRate,
   onClose,
   onSold,
-}: EtfTaxSellFormProps) {
+}: CapitalTaxSellFormProps) {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const dispatch = useDispatch();

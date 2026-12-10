@@ -19,7 +19,7 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { MonteCarloHelpTooltip } from '#components/reports/reports/monte-carlo/MonteCarloHelpTooltip';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import { hasVap, POSITION_TYPES } from './capitaltax';
+import { BASISERTRAG_FACTOR, hasVap, POSITION_TYPES } from './capitaltax';
 import type { NotePatterns, PositionType } from './capitaltax';
 import type { CapitalTaxPosition } from './capitaltax-positions';
 import type { CapitalTaxSellConfig } from './capitaltax-sell';
@@ -196,8 +196,8 @@ export function CapitalTaxPositionsTable({
           {heading(<Trans>Start price</Trans>)}
           <MonteCarloHelpTooltip>
             {t(
-              'The closing price on the first trading day of {{year}}. The Vorabpauschale for {{year}} is 70% of the Basiszins times this price per share.',
-              { year: taxYear },
+              'The closing price on the first trading day of {{year}}. The Vorabpauschale for {{year}} (the Basisertrag) is {{share}}% of the Basiszins times this price per share.',
+              { year: taxYear, share: Math.round(BASISERTRAG_FACTOR * 100) },
             )}
           </MonteCarloHelpTooltip>
         </View>

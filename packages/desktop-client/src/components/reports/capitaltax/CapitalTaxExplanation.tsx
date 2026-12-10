@@ -9,6 +9,7 @@ import { View } from '@actual-app/components/view';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
 import {
+  BASISERTRAG_FACTOR,
   maxTaxFreeQty,
   projectVap,
   TEILFREISTELLUNG_EQUITY,
@@ -62,6 +63,7 @@ export function CapitalTaxExplanation({
   const rate = percent(taxRate, 3);
   const exempt = percent(TEILFREISTELLUNG_EQUITY, 0);
   const taxable = percent(1 - TEILFREISTELLUNG_EQUITY, 0);
+  const basisertragShare = percent(BASISERTRAG_FACTOR, 0);
 
   // Vorabpauschale: 10 shares bought in March count for 10/12 of the year.
   const vapLots = [{ date: `${taxYear}-03-15`, qtyRem: VAP_SHARES }];
@@ -247,13 +249,16 @@ export function CapitalTaxExplanation({
       <Paragraph>
         <Trans>
           Every January the bank taxes a notional gain for the previous year,
-          even if you sold nothing. Per share it is the Basiszins × 70% × the
-          price on the first trading day of the year, but never more than the
+          even if you sold nothing. Per share it is the Basisertrag: the
+          Basiszins × {{ basisertragShare }} × the price on the first trading
+          day of the year. That {{ basisertragShare }} is a fixed factor of the
+          law, unrelated to the Teilfreistellung. It is never more than the
           price actually rose during the year, and nothing in a year the price
           fell. Shares bought during the year count only for the months held:
-          (13 − purchase month) ÷ 12. The tax on it is the amount ×{' '}
-          {{ taxable }} × your tax rate, and nothing as long as your Freibetrag
-          covers it.
+          (13 − purchase month) ÷ 12. Like any gain of an equity ETF, the
+          Vorabpauschale gets the {{ exempt }} Teilfreistellung, so the tax is
+          the amount × {{ taxable }} × your tax rate, and nothing as long as
+          your Freibetrag covers it.
         </Trans>
       </Paragraph>
       <Paragraph>
@@ -272,7 +277,8 @@ export function CapitalTaxExplanation({
         </Text>
         <Text>
           <Trans>
-            Per share: {{ basiszins }} × 70% × {{ startPrice }} = {{ perShare }}
+            Basisertrag per share: {{ basiszins }} × {{ basisertragShare }} ×{' '}
+            {{ startPrice }} = {{ perShare }}
           </Trans>
         </Text>
         <Text>
@@ -282,7 +288,8 @@ export function CapitalTaxExplanation({
         </Text>
         <Text>
           <Trans>
-            Tax: {{ upper }} × {{ taxable }} × {{ rate }} = {{ upperTax }}
+            Tax: {{ upper }} × {{ taxable }} taxable after Teilfreistellung ×{' '}
+            {{ rate }} = {{ upperTax }}
           </Trans>
         </Text>
         {rise > 0 && (

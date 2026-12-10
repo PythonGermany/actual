@@ -10,6 +10,7 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
+import { BASISERTRAG_FACTOR } from './capitaltax';
 import type { CapitalTaxData, CapitalTaxSummary } from './capitaltax-positions';
 
 type CapitalTaxStatsProps = {
@@ -84,8 +85,9 @@ export function CapitalTaxStats({
     hasProjection &&
       (vapYear.basiszinsKnown
         ? t(
-            'The Vorabpauschale for {{year}}, booked in January {{next}}, uses the {{year}} Basiszins of {{rate}}: 70% of it times the start-of-year price, capped at the gain so far at the current price. The tax is before any remaining Freibetrag.',
+            'The Vorabpauschale for {{year}}, booked in January {{next}}, uses the {{year}} Basiszins of {{rate}}: the Basisertrag is {{share}}% of it times the start-of-year price, capped at the gain so far at the current price. The tax is before any remaining Freibetrag.',
             {
+              share: Math.round(BASISERTRAG_FACTOR * 100),
               year: vapYear.taxYear,
               next: vapYear.taxYear + 1,
               rate: basiszinsPercent,

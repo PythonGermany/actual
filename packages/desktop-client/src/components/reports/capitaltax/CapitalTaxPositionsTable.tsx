@@ -19,8 +19,13 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { MonteCarloHelpTooltip } from '#components/reports/reports/monte-carlo/MonteCarloHelpTooltip';
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
-import { BASISERTRAG_FACTOR, hasVap, POSITION_TYPES } from './capitaltax';
-import type { NotePatterns, PositionType } from './capitaltax';
+import {
+  BASISERTRAG_FACTOR,
+  hasVap,
+  lookupUrlFor,
+  POSITION_TYPES,
+} from './capitaltax';
+import type { LookupUrls, NotePatterns, PositionType } from './capitaltax';
 import type { CapitalTaxPosition } from './capitaltax-positions';
 import type { CapitalTaxSellConfig } from './capitaltax-sell';
 import { CapitalTaxLookupLink } from './CapitalTaxLookupLink';
@@ -40,8 +45,8 @@ type CapitalTaxPositionsTableProps = {
   onPriceChange: (isin: string, value: string) => void;
   onStartPriceChange: (isin: string, value: string) => void;
   onPositionTypeChange: (isin: string, type: PositionType) => void;
-  /** Quote page URL template for the price lookup links; no link when unset. */
-  priceLookupUrl?: string;
+  /** Quote page URL templates for the lookup links; no link when unset. */
+  lookupUrls: LookupUrls;
   /** Prices the user typed in; the positions' prices also include live ones. */
   typedPrices: Record<string, number>;
   live: LivePrices;
@@ -96,7 +101,7 @@ export function CapitalTaxPositionsTable({
   onPriceChange,
   onStartPriceChange,
   onPositionTypeChange,
-  priceLookupUrl: priceLookupTemplate,
+  lookupUrls,
   typedPrices,
   live,
   typedStartPrices,
@@ -382,7 +387,7 @@ export function CapitalTaxPositionsTable({
             <Text style={{ fontWeight: 600 }}>{name ?? position.isin}</Text>
             <CapitalTaxLookupLink
               isin={position.isin}
-              template={priceLookupTemplate}
+              template={lookupUrlFor(lookupUrls, position.type)}
             />
           </View>
           {subtitle && (

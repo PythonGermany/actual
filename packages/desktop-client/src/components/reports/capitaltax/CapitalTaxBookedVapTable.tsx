@@ -8,6 +8,8 @@ import { View } from '@actual-app/components/view';
 
 import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/monteCarloStyles';
 
+import { lookupUrlFor } from './capitaltax';
+import type { LookupUrls } from './capitaltax';
 import type {
   CapitalTaxPosition,
   CapitalTaxVapYear,
@@ -21,8 +23,8 @@ type CapitalTaxBookedVapTableProps = {
   /** Fund name from the ISIN tag's description, if any. */
   fundName: (isin: string) => string | null;
   money: (value: number) => string;
-  /** Quote page URL template for the lookup links; no links when unset. */
-  priceLookupUrl?: string;
+  /** Quote page URL templates for the lookup links; no links when unset. */
+  lookupUrls: LookupUrls;
   onBookedChange: (
     depotId: string,
     taxYear: number,
@@ -44,7 +46,7 @@ export function CapitalTaxBookedVapTable({
   depotName,
   fundName,
   money,
-  priceLookupUrl,
+  lookupUrls,
   onBookedChange,
 }: CapitalTaxBookedVapTableProps) {
   const { t } = useTranslation();
@@ -66,7 +68,7 @@ export function CapitalTaxBookedVapTable({
           <Text style={{ fontWeight: 600 }}>{name ?? position.isin}</Text>
           <CapitalTaxLookupLink
             isin={position.isin}
-            template={priceLookupUrl}
+            template={lookupUrlFor(lookupUrls, position.type)}
           />
         </View>
         {subtitle && (

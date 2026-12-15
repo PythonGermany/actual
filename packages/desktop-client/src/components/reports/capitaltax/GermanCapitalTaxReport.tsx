@@ -103,6 +103,7 @@ export function GermanCapitalTaxReport({
       basiszinsOverride: yearly.basiszinsOverride,
       tradePattern: widget?.meta?.tradePattern,
       priceLookupUrl: widget?.meta?.priceLookupUrl,
+      stockPriceLookupUrl: widget?.meta?.stockPriceLookupUrl,
       livePrices: widget?.meta?.livePrices,
     };
   });
@@ -151,6 +152,7 @@ export function GermanCapitalTaxReport({
     const {
       basiszinsOverride: _edited,
       priceLookupUrl: _lookup,
+      stockPriceLookupUrl: _stockLookup,
       livePrices: _live,
       ...rest
     } = config;
@@ -199,6 +201,7 @@ export function GermanCapitalTaxReport({
             taxRate: config.taxRate,
             tradePattern: config.tradePattern,
             priceLookupUrl: config.priceLookupUrl,
+            stockPriceLookupUrl: config.stockPriceLookupUrl,
             livePrices: config.livePrices,
             vapBooked,
             sell,
@@ -491,7 +494,7 @@ export function GermanCapitalTaxReport({
                     onPriceChange={onPriceChange}
                     onStartPriceChange={onStartPriceChange}
                     onPositionTypeChange={onPositionTypeChange}
-                    priceLookupUrl={config.priceLookupUrl}
+                    lookupUrls={config}
                     typedPrices={prices}
                     live={live}
                     typedStartPrices={startPrices}
@@ -532,7 +535,7 @@ export function GermanCapitalTaxReport({
                       config.accounts.length > 1 ? accountName(id) : null
                     }
                     money={money}
-                    priceLookupUrl={config.priceLookupUrl}
+                    lookupUrls={config}
                     onBookedChange={onBookedChange}
                   />
                 </View>

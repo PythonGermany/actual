@@ -33,7 +33,12 @@ import type { HistoryConfig, LivePriceConfig } from './usePortfolioPrices';
 
 export type PortfolioValueConfig = Pick<
   PortfolioValueSettings,
-  'accounts' | 'tradePattern' | 'priceLookupUrl' | 'livePrices' | 'history'
+  | 'accounts'
+  | 'tradePattern'
+  | 'priceLookupUrl'
+  | 'stockLookupUrl'
+  | 'livePrices'
+  | 'history'
 >;
 
 type ConfigurationTab = 'accounts' | 'pattern' | 'lookup';
@@ -268,6 +273,17 @@ export function PortfolioValueConfiguration({
             config.priceLookupUrl,
             'https://example.com/quote?isin={isin}',
             value => onChange({ priceLookupUrl: value }),
+          )}
+          {field(
+            t('Stock Lookup URL'),
+            <Trans>
+              The page the link opens for positions marked as stock. Write{' '}
+              {'{isin}'} where the ISIN goes. Leave empty to use the Link Lookup
+              URL.
+            </Trans>,
+            config.stockLookupUrl,
+            'https://example.com/stock?isin={isin}',
+            value => onChange({ stockLookupUrl: value }),
           )}
 
           <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>

@@ -26,6 +26,28 @@ export function isinUrl(
   );
 }
 
+export type PositionType = 'etf' | 'stock';
+
+export const POSITION_TYPES: readonly PositionType[] = ['etf', 'stock'];
+
+/** The marked type of a position; ETF when unmarked or unknown. */
+export function positionTypeOf(
+  isin: string,
+  positionTypes: Readonly<Record<string, string>> = {},
+): PositionType {
+  const type = positionTypes[isin];
+  return POSITION_TYPES.find(t => t === type) ?? 'etf';
+}
+
+/** The lookup URL template of a position type: stocks use their own when set. */
+export function lookupUrlFor(
+  type: PositionType,
+  defaultUrl?: string,
+  stockUrl?: string,
+): string | undefined {
+  return type === 'stock' && stockUrl?.trim() ? stockUrl : defaultUrl;
+}
+
 /** The site a lookup URL points to, e.g. "example.com"; null for an invalid URL. */
 export function lookupSite(url: string): string | null {
   try {

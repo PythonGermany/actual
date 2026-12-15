@@ -35,6 +35,7 @@ import { useUpdateDashboardWidgetMutation } from '#reports/mutations';
 import { granularityOf } from './portfoliovalue';
 import type { Granularity } from './portfoliovalue';
 import { parseNum } from './portfoliovalue-prices';
+import type { PositionType } from './portfoliovalue-prices';
 import { PortfolioValueConfiguration } from './PortfolioValueConfiguration';
 import type { PortfolioValueConfig } from './PortfolioValueConfiguration';
 import { formatPercent } from './portfoliovalueFormat';
@@ -81,12 +82,16 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
     accounts: widget?.meta?.accounts ?? [],
     tradePattern: widget?.meta?.tradePattern,
     priceLookupUrl: widget?.meta?.priceLookupUrl,
+    stockLookupUrl: widget?.meta?.stockLookupUrl,
     livePrices: widget?.meta?.livePrices,
     history: widget?.meta?.history,
   }));
   const [prices, setPrices] = useState<Record<string, number>>(
     () => widget?.meta?.prices ?? {},
   );
+  const [positionTypes, setPositionTypes] = useState<
+    Record<string, PositionType>
+  >(() => widget?.meta?.positionTypes ?? {});
   const [range, setRange] = useState(() => {
     const [start, end, mode] = portfolioTimeRange(widget?.meta?.timeFrame);
     return { start, end, mode };
@@ -161,6 +166,7 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
             ...(widget.meta ?? {}),
             ...config,
             prices,
+            positionTypes,
             timeFrame,
             interval,
           },
@@ -419,6 +425,11 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
                     positions={data.positions}
                     fundName={fundName}
                     priceLookupUrl={config.priceLookupUrl}
+                    stockLookupUrl={config.stockLookupUrl}
+                    positionTypes={positionTypes}
+                    onPositionTypeChange={(isin, type) =>
+                      setPositionTypes(prev => ({ ...prev, [isin]: type }))
+                    }
                     typedPrices={prices}
                     live={live}
                     history={history}

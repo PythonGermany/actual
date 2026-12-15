@@ -7,6 +7,8 @@ export type PortfolioValueMeta = {
   /** Depot account ids. */
   accounts?: string[];
   timeFrame?: TimeFrame;
+  /** Spacing of the chart points; monthly when unset. */
+  interval?: 'daily' | 'weekly' | 'monthly';
   /** Regex for depot trade notes; the default when unset. */
   tradePattern?: string;
   /** Typed current price per ISIN; wins over fetched prices. */

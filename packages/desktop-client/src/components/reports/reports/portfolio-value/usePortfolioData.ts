@@ -7,7 +7,7 @@ import { calculateTimeRange } from '#components/reports/reportRanges';
 import { useReport } from '#components/reports/useReport';
 
 import { computePortfolio, dayRange, firstTradeDates } from './portfoliovalue';
-import type { PortfolioData } from './portfoliovalue';
+import type { Granularity, PortfolioData } from './portfoliovalue';
 import type { PricePoint } from './portfoliovalue-prices';
 import { createPortfolioTradesSpreadsheet } from './portfoliovalue-spreadsheet';
 import type { PortfolioTrades } from './portfoliovalue-spreadsheet';
@@ -47,6 +47,7 @@ export function usePortfolioData(
   >,
   start: string,
   end: string,
+  granularity: Granularity,
 ): PortfolioResult {
   const accounts = settings.accounts ?? EMPTY_IDS;
   const typed = settings.prices ?? EMPTY_PRICES;
@@ -82,6 +83,7 @@ export function usePortfolioData(
       trades: trades.trades,
       start: range.start,
       end: range.end,
+      granularity,
       prices: {
         history: history.values,
         typed,
@@ -89,7 +91,16 @@ export function usePortfolioData(
         today,
       },
     });
-  }, [trades, start, end, today, history.values, typed, live.values]);
+  }, [
+    trades,
+    start,
+    end,
+    granularity,
+    today,
+    history.values,
+    typed,
+    live.values,
+  ]);
 
   return { trades, data, live, history };
 }

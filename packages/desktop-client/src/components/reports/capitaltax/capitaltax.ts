@@ -148,6 +148,21 @@ export function isinUrl(
   );
 }
 
+/** Quote page URL templates: the default, and an optional one for stocks. */
+export type LookupUrls = {
+  priceLookupUrl?: string;
+  stockPriceLookupUrl?: string;
+};
+
+/** The quote page URL template of a type: the stock one, else the default. */
+export function lookupUrlFor(
+  urls: LookupUrls,
+  type: PositionType,
+): string | undefined {
+  const own = type === 'stock' ? urls.stockPriceLookupUrl : undefined;
+  return own ?? urls.priceLookupUrl;
+}
+
 /**
  * Placeholders of the start price URL: the tax year and a date window over
  * the first two weeks of January, wide enough to hold its first trading day.

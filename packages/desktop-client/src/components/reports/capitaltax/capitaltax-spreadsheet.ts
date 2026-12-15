@@ -33,6 +33,8 @@ export type CapitalTaxConfig = {
   tradePattern?: string;
   /** Quote page URL with an {isin} placeholder; not used by the computation. */
   priceLookupUrl?: string;
+  /** Quote page URL for stocks, else priceLookupUrl; not used by the computation. */
+  stockPriceLookupUrl?: string;
   /** Live price fetching; not used by the computation, which gets the fetched prices. */
   livePrices?: LivePricesConfig;
 };

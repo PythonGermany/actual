@@ -18,6 +18,7 @@ import { ReportCardName } from '#components/reports/ReportCardName';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
 
+import { granularityOf } from './portfoliovalue';
 import { formatPercent } from './portfoliovalueFormat';
 import { PortfolioValueGraph } from './PortfolioValueGraph';
 import type { PortfolioValueWidget } from './portfoliovalueTypes';
@@ -49,7 +50,12 @@ function PortfolioValueCardInner({
   const [isCardHovered, setIsCardHovered] = useState(false);
 
   const [start, end] = portfolioTimeRange(meta?.timeFrame);
-  const { trades, data } = usePortfolioData(meta ?? {}, start, end);
+  const { trades, data } = usePortfolioData(
+    meta ?? {},
+    start,
+    end,
+    granularityOf(meta?.interval),
+  );
   const hasAccounts = (meta?.accounts?.length ?? 0) > 0;
   const summary = data?.summary;
 

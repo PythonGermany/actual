@@ -167,16 +167,15 @@ export function dayRange(
   return { start: from > to ? to : from, end: to };
 }
 
-/** Daily up to 3 months, weekly up to 2 years, monthly beyond. */
-export function granularityFor(start: string, end: string): Granularity {
-  const days = monthUtils.differenceInCalendarDays(end, start);
-  if (days <= 92) {
-    return 'daily';
-  }
-  if (days <= 731) {
-    return 'weekly';
-  }
-  return 'monthly';
+export const GRANULARITIES: readonly Granularity[] = [
+  'daily',
+  'weekly',
+  'monthly',
+];
+
+/** The saved interval of the chart, monthly when unset or unknown. */
+export function granularityOf(value?: string): Granularity {
+  return GRANULARITIES.find(g => g === value) ?? 'monthly';
 }
 
 /**
@@ -332,18 +331,19 @@ export function computePortfolio({
   trades,
   start,
   end,
+  granularity,
   prices,
 }: {
   trades: readonly Trade[];
   /** Day range, e.g. from dayRange(). */
   start: string;
   end: string;
+  granularity: Granularity;
   prices: PriceInputs;
 }): PortfolioData {
   const firstTrade = trades[0]?.date;
   const from =
     firstTrade && firstTrade > start && firstTrade <= end ? firstTrade : start;
-  const granularity = granularityFor(from, end);
   const dates = sampleDates(from, end, granularity);
 
   const holdings = new Map<string, Holding>();

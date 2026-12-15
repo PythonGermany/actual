@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@actual-app/components/button';
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { Paragraph } from '@actual-app/components/paragraph';
+import { Select } from '@actual-app/components/select';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -31,6 +32,8 @@ import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 import { useUpdateDashboardWidgetMutation } from '#reports/mutations';
 
+import { granularityOf } from './portfoliovalue';
+import type { Granularity } from './portfoliovalue';
 import { parseNum } from './portfoliovalue-prices';
 import { PortfolioValueConfiguration } from './PortfolioValueConfiguration';
 import type { PortfolioValueConfig } from './PortfolioValueConfiguration';
@@ -87,6 +90,9 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
     const [start, end, mode] = portfolioTimeRange(widget?.meta?.timeFrame);
     return { start, end, mode };
   });
+  const [interval, setChartInterval] = useState<Granularity>(() =>
+    granularityOf(widget?.meta?.interval),
+  );
 
   const [earliestTransaction, setEarliestTransaction] = useState('');
   const [latestTransaction, setLatestTransaction] = useState('');
@@ -106,6 +112,7 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
     { ...config, prices },
     range.start,
     range.end,
+    interval,
   );
 
   // The month selects offer at least a year back, like the net worth report.
@@ -149,7 +156,13 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
       {
         widget: {
           id: widget.id,
-          meta: { ...(widget.meta ?? {}), ...config, prices, timeFrame },
+          meta: {
+            ...(widget.meta ?? {}),
+            ...config,
+            prices,
+            timeFrame,
+            interval,
+          },
         },
       },
       {
@@ -229,6 +242,17 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
         firstDayOfWeekIdx={firstDayOfWeekIdx}
         granularities={['month', 'day']}
         onChangeDates={(start, end, mode) => setRange({ start, end, mode })}
+        inlineContent={
+          <Select
+            options={[
+              ['daily', t('Daily')],
+              ['weekly', t('Weekly')],
+              ['monthly', t('Monthly')],
+            ]}
+            value={interval}
+            onChange={setChartInterval}
+          />
+        }
       >
         {widget && (
           <Button variant="primary" onPress={onSaveWidget}>

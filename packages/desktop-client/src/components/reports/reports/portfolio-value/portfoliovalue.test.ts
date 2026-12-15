@@ -5,7 +5,7 @@ import {
   computePortfolio,
   dayRange,
   firstTradeDates,
-  granularityFor,
+  granularityOf,
   parseTrades,
   priceAt,
   priceOn,
@@ -137,11 +137,12 @@ describe('dates', () => {
     });
   });
 
-  it('picks the granularity by range length', () => {
-    expect(granularityFor('2026-09-15', '2026-12-15')).toBe('daily');
-    expect(granularityFor('2025-12-15', '2026-12-15')).toBe('weekly');
-    expect(granularityFor('2024-12-15', '2026-12-15')).toBe('weekly');
-    expect(granularityFor('2024-12-13', '2026-12-15')).toBe('monthly');
+  it('reads the saved interval, monthly by default', () => {
+    expect(granularityOf('daily')).toBe('daily');
+    expect(granularityOf('weekly')).toBe('weekly');
+    expect(granularityOf('monthly')).toBe('monthly');
+    expect(granularityOf(undefined)).toBe('monthly');
+    expect(granularityOf('hourly')).toBe('monthly');
   });
 
   it('samples every day', () => {
@@ -252,6 +253,7 @@ describe('computePortfolio', () => {
       trades,
       start: '2025-06-01',
       end: '2026-06-30',
+      granularity: 'weekly',
       prices: { ...prices, today: '2026-06-30' },
     });
     // The range starts at the first trade.
@@ -283,6 +285,7 @@ describe('computePortfolio', () => {
       trades,
       start: '2026-01-01',
       end: '2026-03-15',
+      granularity: 'daily',
       prices,
     });
     expect(data.granularity).toBe('daily');
@@ -336,6 +339,7 @@ describe('computePortfolio', () => {
       trades: sold,
       start: '2026-01-01',
       end: '2026-01-07',
+      granularity: 'daily',
       prices: { ...NO_PRICES, today: '2026-01-07' },
     });
     expect(data.positions).toEqual([]);
@@ -351,6 +355,7 @@ describe('computePortfolio', () => {
       trades: [],
       start: '2026-12-01',
       end: '2026-12-15',
+      granularity: 'daily',
       prices: NO_PRICES,
     });
     expect(data.points).toHaveLength(15);

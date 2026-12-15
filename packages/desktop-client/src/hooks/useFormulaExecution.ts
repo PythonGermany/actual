@@ -25,6 +25,7 @@ import {
   asMonthSlidingTimeFrame,
   calculateTimeRange,
 } from '#components/reports/reportRanges';
+import { prefetchPortfolioValues } from '#components/reports/reports/portfolio-value/portfoliovalueFormulas';
 import { bootstrapHyperFormula } from '#util/bootstrapHyperFormula';
 
 import { useGlobalPref } from './useGlobalPref';
@@ -214,6 +215,7 @@ export function useFormulaExecution(
           formulaQueryContext,
           currentAccounts ?? [],
         );
+        await prefetchPortfolioValues(formulaQueryContext);
 
         formulaQueryContext.budgetQueryRequests.clear();
         evaluateFormulaWithContext({

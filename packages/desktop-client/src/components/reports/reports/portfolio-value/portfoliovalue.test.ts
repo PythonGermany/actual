@@ -15,7 +15,9 @@ import type { PriceInputs, TxnRow } from './portfoliovalue';
 import {
   isinUrl,
   lookupSite,
+  lookupUrlFor,
   parseNum,
+  positionTypeOf,
   readJsonPath,
   readJsonSeries,
   toDay,
@@ -386,6 +388,22 @@ describe('price helpers', () => {
       'quotes.example',
     );
     expect(lookupSite('not a url')).toBeNull();
+  });
+
+  it('reads the position type, ETF by default', () => {
+    expect(positionTypeOf(A, { [A]: 'stock' })).toBe('stock');
+    expect(positionTypeOf(B, { [A]: 'stock' })).toBe('etf');
+    expect(positionTypeOf(A, { [A]: 'bond' })).toBe('etf');
+  });
+
+  it('uses the stock lookup URL for stocks when set', () => {
+    expect(lookupUrlFor('stock', 'etf/{isin}', 'stock/{isin}')).toBe(
+      'stock/{isin}',
+    );
+    expect(lookupUrlFor('stock', 'etf/{isin}', ' ')).toBe('etf/{isin}');
+    expect(lookupUrlFor('etf', 'etf/{isin}', 'stock/{isin}')).toBe(
+      'etf/{isin}',
+    );
   });
 
   it('parses German and English numbers', () => {

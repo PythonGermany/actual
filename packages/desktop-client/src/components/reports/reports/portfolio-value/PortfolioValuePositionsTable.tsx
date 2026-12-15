@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { Input } from '@actual-app/components/input';
+import { Select } from '@actual-app/components/select';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -13,7 +14,12 @@ import { GROUP_HEADING_STYLE } from '#components/reports/reports/monte-carlo/mon
 import { useFormat } from '#hooks/useFormat';
 
 import type { PortfolioPosition } from './portfoliovalue';
-import type { PricePoint } from './portfoliovalue-prices';
+import {
+  lookupUrlFor,
+  POSITION_TYPES,
+  positionTypeOf,
+} from './portfoliovalue-prices';
+import type { PositionType, PricePoint } from './portfoliovalue-prices';
 import { formatPercent, formatShares } from './portfoliovalueFormat';
 import { PortfolioValueLookupLink } from './PortfolioValueLookupLink';
 import { describePriceError } from './usePortfolioPrices';
@@ -25,6 +31,11 @@ type PortfolioValuePositionsTableProps = {
   fundName: (isin: string) => string | null;
   /** Quote page URL template for the lookup links; no links when unset. */
   priceLookupUrl?: string;
+  /** Lookup URL template for stocks; priceLookupUrl when unset. */
+  stockLookupUrl?: string;
+  /** ETF or stock per ISIN; ETF when unset. */
+  positionTypes: Record<string, PositionType>;
+  onPositionTypeChange: (isin: string, type: PositionType) => void;
   typedPrices: Record<string, number>;
   live: RemotePrices<number>;
   history: RemotePrices<PricePoint[]>;
@@ -57,6 +68,9 @@ export function PortfolioValuePositionsTable({
   positions,
   fundName,
   priceLookupUrl,
+  stockLookupUrl,
+  positionTypes,
+  onPositionTypeChange,
   typedPrices,
   live,
   history,
@@ -66,6 +80,11 @@ export function PortfolioValuePositionsTable({
   const { t } = useTranslation();
   const format = useFormat();
   const { isNarrowWidth } = useResponsive();
+
+  const positionTypeLabels: Record<PositionType, string> = {
+    etf: t('ETF'),
+    stock: t('Stock'),
+  };
 
   const labels: Record<ColumnKey, ReactNode> = {
     shares: <Trans>Shares</Trans>,
@@ -161,6 +180,7 @@ export function PortfolioValuePositionsTable({
   const nameOf = (position: PortfolioPosition) => {
     const name = fundName(position.isin);
     const historyError = history.errors[position.isin];
+    const type = positionTypeOf(position.isin, positionTypes);
     return (
       <View style={{ minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -176,7 +196,7 @@ export function PortfolioValuePositionsTable({
           </Text>
           <PortfolioValueLookupLink
             isin={position.isin}
-            template={priceLookupUrl}
+            template={lookupUrlFor(type, priceLookupUrl, stockLookupUrl)}
           />
         </View>
         {name && (
@@ -184,6 +204,22 @@ export function PortfolioValuePositionsTable({
             {position.isin}
           </Text>
         )}
+        <View style={{ flexDirection: 'row' }}>
+          <Select<PositionType>
+            bare
+            value={type}
+            onChange={newType => onPositionTypeChange(position.isin, newType)}
+            options={POSITION_TYPES.map(
+              option => [option, positionTypeLabels[option]] as const,
+            )}
+            style={{
+              color: theme.pageTextSubdued,
+              fontSize: 11,
+              padding: '2px 4px',
+              marginLeft: -4,
+            }}
+          />
+        </View>
         {historyError !== undefined && (
           <Text style={{ color: theme.warningText, fontSize: 11 }}>
             {t('No price history: {{reason}}', {

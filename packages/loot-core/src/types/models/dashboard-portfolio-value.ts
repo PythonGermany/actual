@@ -13,6 +13,10 @@ export type PortfolioValueMeta = {
   tradePattern?: string;
   /** Quote page URL with an {isin} placeholder; no link when unset. */
   priceLookupUrl?: string;
+  /** Lookup URL for positions marked as stock; priceLookupUrl when unset. */
+  stockLookupUrl?: string;
+  /** ETF or stock per ISIN; ETF when unset. */
+  positionTypes?: Record<string, 'etf' | 'stock'>;
   /** Typed current price per ISIN; wins over fetched prices. */
   prices?: Record<string, number>;
   /** Current prices fetched from a JSON API through the sync server. */

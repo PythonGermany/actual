@@ -1,6 +1,8 @@
 import type { Completion } from '@codemirror/autocomplete';
 import { t } from 'i18next';
 
+import { getPortfolioFormulaFunctions } from '#components/reports/reports/portfolio-value/portfoliovalueFormulaCatalog';
+
 export type FormulaMode = 'query' | 'transaction';
 
 export type FormulaFunctionCategory =
@@ -120,6 +122,7 @@ export function getFormulaFunctionCatalog(): Record<
   FormulaFunctionDef
 > {
   return {
+    ...getPortfolioFormulaFunctions(),
     SUM: {
       name: 'SUM',
       category: 'math',

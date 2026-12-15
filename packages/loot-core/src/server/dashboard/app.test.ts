@@ -18,6 +18,7 @@ function allWidgetTypes<T extends DashboardWidgetEntity['type'][]>(
 }
 
 const ALL_WIDGET_TYPES = allWidgetTypes(
+  'portfolio-value-card',
   'net-worth-card',
   'cash-flow-card',
   'spending-card',

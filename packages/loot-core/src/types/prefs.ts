@@ -1,4 +1,5 @@
 export type FeatureFlag =
+  | 'portfolioValueReport'
   | 'newSidebarUI'
   | 'goalTemplatesEnabled'
   | 'goalTemplatesUIEnabled'

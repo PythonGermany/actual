@@ -230,6 +230,9 @@ export function ExperimentalFeatures() {
       >
         <Trans>Redesigned sidebar</Trans>
       </FeatureToggle>
+      <FeatureToggle flag="portfolioValueReport">
+        <Trans>Portfolio Value Widget</Trans>
+      </FeatureToggle>
       <FeatureToggle
         flag="sankeyReport"
         feedbackLink="https://github.com/actualbudget/actual/issues/1919"

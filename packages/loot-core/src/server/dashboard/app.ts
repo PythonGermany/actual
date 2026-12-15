@@ -34,6 +34,7 @@ export function isWidgetType(
   type: string,
 ): type is DashboardWidgetEntity['type'] {
   return [
+    'portfolio-value-card',
     'net-worth-card',
     'cash-flow-card',
     'spending-card',

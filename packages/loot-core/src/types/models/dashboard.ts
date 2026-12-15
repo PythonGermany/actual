@@ -1,3 +1,4 @@
+import type { PortfolioValueMeta } from './dashboard-portfolio-value';
 import type { ForecastSeries, ForecastSource } from './forecast';
 import type { CustomReportEntity } from './reports';
 import type { RuleConditionEntity } from './rule';
@@ -391,6 +392,7 @@ export type AgeOfMoneyWidget = AbstractWidget<
 >;
 
 type SpecializedWidget =
+  | AbstractWidget<'portfolio-value-card', PortfolioValueMeta>
   | NetWorthWidget
   | CashFlowWidget
   | SpendingWidget

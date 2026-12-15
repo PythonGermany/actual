@@ -15,6 +15,7 @@ import { CustomReport } from './reports/CustomReport';
 import { Formula } from './reports/Formula';
 import { MonteCarlo } from './reports/monte-carlo/MonteCarlo';
 import { NetWorth } from './reports/NetWorth';
+import { PortfolioValueRouter } from './reports/portfolio-value/PortfolioValueRouter';
 import { Sankey } from './reports/Sankey';
 import { Spending } from './reports/Spending';
 import { Summary } from './reports/Summary';
@@ -55,6 +56,14 @@ export function ReportRouter() {
         element={
           <ReportBoundary>
             <NetWorth />
+          </ReportBoundary>
+        }
+      />
+      <Route
+        path="/portfolio-value/*"
+        element={
+          <ReportBoundary>
+            <PortfolioValueRouter />
           </ReportBoundary>
         }
       />

@@ -66,6 +66,8 @@ import { MarkdownCard } from './reports/MarkdownCard';
 import { MissingReportCard } from './reports/MissingReportCard';
 import { MonteCarloCard } from './reports/monte-carlo/MonteCarloCard';
 import { NetWorthCard } from './reports/NetWorthCard';
+import { PortfolioValueCard } from './reports/portfolio-value/PortfolioValueCard';
+import { usePortfolioValueMenuItems } from './reports/portfolio-value/usePortfolioValueMenuItems';
 import { SankeyCard } from './reports/SankeyCard';
 import { SpendingCard } from './reports/SpendingCard';
 import { SummaryCard } from './reports/SummaryCard';
@@ -111,6 +113,7 @@ export function Overview({ dashboard }: OverviewProps) {
   const monteCarloReportEnabled = useFeatureFlag('monteCarloReport');
 
   const formulaMode = useFeatureFlag('formulaMode');
+  const portfolioValueMenuItems = usePortfolioValueMenuItems();
 
   const [isImporting, setIsImporting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -590,6 +593,7 @@ export function Overview({ dashboard }: OverviewProps) {
                               name: 'net-worth-card' as const,
                               text: t('Net worth graph'),
                             },
+                            ...portfolioValueMenuItems,
                             {
                               name: 'crossover-card' as const,
                               text: t('Crossover point'),
@@ -810,6 +814,15 @@ export function Overview({ dashboard }: OverviewProps) {
                             widgetId={item.i}
                             isEditing={isEditing}
                             accounts={accounts}
+                            meta={widget.meta}
+                            onMetaChange={newMeta =>
+                              onMetaChange(item, newMeta)
+                            }
+                          />
+                        ) : widget.type === 'portfolio-value-card' ? (
+                          <PortfolioValueCard
+                            widgetId={item.i}
+                            isEditing={isEditing}
                             meta={widget.meta}
                             onMetaChange={newMeta =>
                               onMetaChange(item, newMeta)

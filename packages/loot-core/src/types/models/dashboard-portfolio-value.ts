@@ -11,6 +11,8 @@ export type PortfolioValueMeta = {
   interval?: 'daily' | 'weekly' | 'monthly';
   /** Regex for depot trade notes; the default when unset. */
   tradePattern?: string;
+  /** Quote page URL with an {isin} placeholder; no link when unset. */
+  priceLookupUrl?: string;
   /** Typed current price per ISIN; wins over fetched prices. */
   prices?: Record<string, number>;
   /** Current prices fetched from a JSON API through the sync server. */

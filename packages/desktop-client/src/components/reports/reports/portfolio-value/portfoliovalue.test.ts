@@ -14,6 +14,7 @@ import {
 import type { PriceInputs, TxnRow } from './portfoliovalue';
 import {
   isinUrl,
+  lookupSite,
   parseNum,
   readJsonPath,
   readJsonSeries,
@@ -378,6 +379,13 @@ describe('price helpers', () => {
       }),
     ).toBe(`https://quotes.example/${A}?from=2026-01-01`);
     expect(isinUrl(A, '  ')).toBeNull();
+  });
+
+  it('names the site of a lookup URL', () => {
+    expect(lookupSite(`https://www.quotes.example/etf?isin=${A}`)).toBe(
+      'quotes.example',
+    );
+    expect(lookupSite('not a url')).toBeNull();
   });
 
   it('parses German and English numbers', () => {

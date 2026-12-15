@@ -15,6 +15,7 @@ import { useFormat } from '#hooks/useFormat';
 import type { PortfolioPosition } from './portfoliovalue';
 import type { PricePoint } from './portfoliovalue-prices';
 import { formatPercent, formatShares } from './portfoliovalueFormat';
+import { PortfolioValueLookupLink } from './PortfolioValueLookupLink';
 import { describePriceError } from './usePortfolioPrices';
 import type { RemotePrices } from './usePortfolioPrices';
 
@@ -22,6 +23,8 @@ type PortfolioValuePositionsTableProps = {
   positions: PortfolioPosition[];
   /** Fund name from the ISIN tag's description, if any. */
   fundName: (isin: string) => string | null;
+  /** Quote page URL template for the lookup links; no links when unset. */
+  priceLookupUrl?: string;
   typedPrices: Record<string, number>;
   live: RemotePrices<number>;
   history: RemotePrices<PricePoint[]>;
@@ -53,6 +56,7 @@ const columns: ColumnKey[] = [
 export function PortfolioValuePositionsTable({
   positions,
   fundName,
+  priceLookupUrl,
   typedPrices,
   live,
   history,
@@ -159,16 +163,22 @@ export function PortfolioValuePositionsTable({
     const historyError = history.errors[position.isin];
     return (
       <View style={{ minWidth: 0 }}>
-        <Text
-          style={{
-            fontWeight: 600,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {name ?? position.isin}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text
+            style={{
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {name ?? position.isin}
+          </Text>
+          <PortfolioValueLookupLink
+            isin={position.isin}
+            template={priceLookupUrl}
+          />
+        </View>
         {name && (
           <Text style={{ color: theme.pageTextSubdued, fontSize: 11 }}>
             {position.isin}

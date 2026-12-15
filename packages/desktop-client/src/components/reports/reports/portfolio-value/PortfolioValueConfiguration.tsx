@@ -33,10 +33,10 @@ import type { HistoryConfig, LivePriceConfig } from './usePortfolioPrices';
 
 export type PortfolioValueConfig = Pick<
   PortfolioValueSettings,
-  'accounts' | 'tradePattern' | 'livePrices' | 'history'
+  'accounts' | 'tradePattern' | 'priceLookupUrl' | 'livePrices' | 'history'
 >;
 
-type ConfigurationTab = 'accounts' | 'pattern' | 'prices';
+type ConfigurationTab = 'accounts' | 'pattern' | 'lookup';
 
 type TestResult =
   | { state: 'running' }
@@ -216,10 +216,10 @@ export function PortfolioValueConfiguration({
           <Trans>Note pattern</Trans>
         </ModeButton>
         <ModeButton
-          selected={activeTab === 'prices'}
-          onSelect={() => setActiveTab('prices')}
+          selected={activeTab === 'lookup'}
+          onSelect={() => setActiveTab('lookup')}
         >
-          <Trans>Prices</Trans>
+          <Trans>Remote lookup</Trans>
         </ModeButton>
       </View>
 
@@ -257,8 +257,19 @@ export function PortfolioValueConfiguration({
         </View>
       )}
 
-      {activeTab === 'prices' && (
+      {activeTab === 'lookup' && (
         <View style={{ gap: 20 }}>
+          {field(
+            t('Link Lookup URL'),
+            <Trans>
+              The page the link after each fund name opens. Write {'{isin}'}{' '}
+              where the ISIN goes. Leave empty to show no link.
+            </Trans>,
+            config.priceLookupUrl,
+            'https://example.com/quote?isin={isin}',
+            value => onChange({ priceLookupUrl: value }),
+          )}
+
           <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
             <Trans>
               Prices are fetched through your sync server. A price typed in the

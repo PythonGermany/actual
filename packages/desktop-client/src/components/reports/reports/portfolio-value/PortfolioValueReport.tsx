@@ -80,6 +80,7 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
   const [config, setConfig] = useState<PortfolioValueConfig>(() => ({
     accounts: widget?.meta?.accounts ?? [],
     tradePattern: widget?.meta?.tradePattern,
+    priceLookupUrl: widget?.meta?.priceLookupUrl,
     livePrices: widget?.meta?.livePrices,
     history: widget?.meta?.history,
   }));
@@ -417,6 +418,7 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
                   <PortfolioValuePositionsTable
                     positions={data.positions}
                     fundName={fundName}
+                    priceLookupUrl={config.priceLookupUrl}
                     typedPrices={prices}
                     live={live}
                     history={history}

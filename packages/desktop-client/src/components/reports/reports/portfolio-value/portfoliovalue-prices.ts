@@ -26,6 +26,15 @@ export function isinUrl(
   );
 }
 
+/** The site a lookup URL points to, e.g. "example.com"; null for an invalid URL. */
+export function lookupSite(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '') || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Parses German ("1.234,56") and English ("1,234.56") numbers. When both
  * separators occur the last one is the decimal separator; a lone "," is a decimal comma.

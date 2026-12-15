@@ -10,6 +10,7 @@ import {
   hasVap,
   isinUrl,
   lookupSite,
+  lookupUrlFor,
   maxTaxFreeQty,
   missingVap,
   parseNum,
@@ -602,6 +603,24 @@ describe('isinUrl', () => {
     ).toBe(
       'https://quotes.example/IE00EXAMPLE1/chart?from=2026-01-01&to=2026-01-15&y=2026',
     );
+  });
+
+  it('links stocks to their own quote page, else the default', () => {
+    const urls = {
+      priceLookupUrl: 'https://funds.example/{isin}',
+      stockPriceLookupUrl: 'https://stocks.example/{isin}',
+    };
+    expect(lookupUrlFor(urls, 'stock')).toBe('https://stocks.example/{isin}');
+    expect(lookupUrlFor(urls, 'accumulating')).toBe(
+      'https://funds.example/{isin}',
+    );
+    expect(lookupUrlFor(urls, 'distributing')).toBe(
+      'https://funds.example/{isin}',
+    );
+    expect(
+      lookupUrlFor({ priceLookupUrl: 'https://funds.example/{isin}' }, 'stock'),
+    ).toBe('https://funds.example/{isin}');
+    expect(lookupUrlFor({}, 'stock')).toBeUndefined();
   });
 
   it('names the linked site without www', () => {

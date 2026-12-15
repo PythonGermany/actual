@@ -166,6 +166,7 @@ export function CapitalTaxConfiguration({
       ) : activeTab === 'lookup' ? (
         <CapitalTaxPriceConfiguration
           priceLookupUrl={config.priceLookupUrl}
+          stockPriceLookupUrl={config.stockPriceLookupUrl}
           livePrices={config.livePrices}
           sampleIsin={sampleIsin}
           taxYear={taxYear}

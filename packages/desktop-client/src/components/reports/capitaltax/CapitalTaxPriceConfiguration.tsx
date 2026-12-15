@@ -22,6 +22,7 @@ import type { LivePricesConfig } from './useLivePrices';
 
 type CapitalTaxPriceConfigurationProps = {
   priceLookupUrl?: string;
+  stockPriceLookupUrl?: string;
   livePrices?: LivePricesConfig;
   /** A held ISIN to try the price APIs with. */
   sampleIsin?: string;
@@ -29,6 +30,7 @@ type CapitalTaxPriceConfigurationProps = {
   taxYear: number;
   onChange: (patch: {
     priceLookupUrl?: string;
+    stockPriceLookupUrl?: string;
     livePrices?: LivePricesConfig;
   }) => void;
 };
@@ -46,6 +48,7 @@ type TestResult =
 /** The Remote lookup tab: the quote page link and optional fetched prices. */
 export function CapitalTaxPriceConfiguration({
   priceLookupUrl,
+  stockPriceLookupUrl,
   livePrices,
   sampleIsin,
   taxYear,
@@ -150,16 +153,29 @@ export function CapitalTaxPriceConfiguration({
 
   return (
     <View style={{ gap: 20 }}>
-      {field(
-        t('Link Lookup URL'),
-        <Trans>
-          The page the link after each fund name opens. Write {'{isin}'} where
-          the ISIN goes. Leave empty to show no link.
-        </Trans>,
-        priceLookupUrl,
-        'https://example.com/quote?isin={isin}',
-        value => onChange({ priceLookupUrl: value }),
-      )}
+      <View style={{ gap: 10 }}>
+        {field(
+          t('Link Lookup URL'),
+          <Trans>
+            The page the link after each fund name opens. Write {'{isin}'} where
+            the ISIN goes. Leave empty to show no link. This is the default;
+            stocks can have their own link below.
+          </Trans>,
+          priceLookupUrl,
+          'https://example.com/quote?isin={isin}',
+          value => onChange({ priceLookupUrl: value }),
+        )}
+        {field(
+          t('Link Lookup URL (stocks)'),
+          <Trans>
+            The page the link opens for positions set to Stock. Write{' '}
+            {'{isin}'} where the ISIN goes. Leave empty to use the default.
+          </Trans>,
+          stockPriceLookupUrl,
+          'https://example.com/stock?isin={isin}',
+          value => onChange({ stockPriceLookupUrl: value }),
+        )}
+      </View>
 
       <View style={{ gap: 10 }}>
         <Text style={GROUP_HEADING_STYLE}>

@@ -508,6 +508,8 @@ export type GermanCapitalTaxWidget = AbstractWidget<
     tradePattern?: string;
     /** Quote page URL with an {isin} placeholder; no link when unset. */
     priceLookupUrl?: string;
+    /** Quote page URL for positions set to Stock; priceLookupUrl when unset. */
+    stockPriceLookupUrl?: string;
     /** Prices fetched from a JSON API through the sync server; typed prices win. */
     livePrices?: {
       enabled?: boolean;

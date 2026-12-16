@@ -55,7 +55,7 @@ A target is a balance you want a forecast line to reach, such as $5,000 in savin
 3. Choose what the amount means:
    - **exactly**: the amount is the balance to reach.
    - **previous target +**: the amount is added to the previous target. For example, $1,000 after a $5,000 target asks for $6,000.
-   - **balance at previous target +**: the amount is added to the line's balance on the previous target's date. That is the actual balance if the date has passed, and the forecast if it is still ahead.
+   - **balance at previous target +**: the amount is added to the line's balance on the previous target's date. That is the actual balance if the date has passed, and the forecast if it is still ahead. Select **at least previous target +** to set a minimum: the target then asks for the previous target plus the amount whenever that is higher, so falling short of one target doesn't lower the next one.
 4. Choose when the target is due:
    - **End of range**: the target follows the end of the report's date range.
    - **Date**: the target is due on the date you pick.

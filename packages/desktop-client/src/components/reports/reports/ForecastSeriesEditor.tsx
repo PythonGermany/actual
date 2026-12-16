@@ -19,6 +19,7 @@ import { MAX_FORECAST_SERIES } from './balanceForecastSeries';
 import { applyFilterUpdate } from './forecastFilterUpdate';
 import type { ForecastFilterChange } from './forecastFilterUpdate';
 import { ForecastSeriesKey } from './ForecastSeriesKey';
+import { ForecastTargetsEditor } from './ForecastTargetsEditor';
 import { ForecastUnscheduledEstimateEditor } from './ForecastUnscheduledEstimateEditor';
 import type { EstimateDateRangeBounds } from './ForecastUnscheduledEstimateEditor';
 
@@ -26,6 +27,9 @@ export function ForecastSeriesEditor({
   series,
   resolvedEstimates,
   estimateDateRangeBounds,
+  endingBalances,
+  resolvedTargets,
+  rangeEnd,
   onChange,
 }: {
   series: ForecastSeries[];
@@ -35,6 +39,12 @@ export function ForecastSeriesEditor({
     ResolvedForecastUnscheduledEstimate | undefined
   >;
   estimateDateRangeBounds: EstimateDateRangeBounds;
+  /** Each line's forecast at the end of the range, keyed by line ID. */
+  endingBalances?: Record<string, number | undefined>;
+  /** Each line's resolved target balances, keyed by line ID, then target ID. */
+  resolvedTargets?: Record<string, Record<string, number | undefined>>;
+  /** Last day of the forecast range. */
+  rangeEnd: string;
   onChange: (series: ForecastSeries[]) => void;
 }) {
   const { t } = useTranslation();
@@ -168,6 +178,14 @@ export function ForecastSeriesEditor({
             onChange={unscheduledEstimate =>
               updateLine(line.id, { unscheduledEstimate })
             }
+          />
+          <ForecastTargetsEditor
+            lineId={line.id}
+            targets={line.targets}
+            resolvedTargets={resolvedTargets?.[line.id]}
+            endingBalance={endingBalances?.[line.id]}
+            rangeEnd={rangeEnd}
+            onChange={targets => updateLine(line.id, { targets })}
           />
         </View>
       ))}

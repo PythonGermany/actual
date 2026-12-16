@@ -42,6 +42,10 @@ import { buildForecastSeriesChart } from './balanceForecastSeries';
 import { getForecastSeriesStyle } from './ForecastSeriesKey';
 import { ForecastSeriesSummary } from './ForecastSeriesSummary';
 import { ForecastSeriesTooltip } from './ForecastSeriesTooltip';
+import {
+  renderForecastTargetMarkers,
+  renderForecastTargetPaths,
+} from './forecastTargetMarks';
 
 type BalanceForecastCardProps = {
   widgetId: string;
@@ -372,6 +376,7 @@ export function BalanceForecastCard({
                     {hasNegativeBalance && (
                       <ReferenceLine y={0} stroke={theme.pageTextSubdued} />
                     )}
+                    {series && renderForecastTargetPaths(comparison.lines)}
                     {series ? (
                       comparison.lines.map((line, index) => (
                         <Line
@@ -398,6 +403,7 @@ export function BalanceForecastCard({
                         opacity={isUpdatingForecast ? 0.45 : 1}
                       />
                     )}
+                    {series && renderForecastTargetMarkers(comparison.lines, 3)}
                   </LineChart>
                 </ResponsiveContainer>
               )}

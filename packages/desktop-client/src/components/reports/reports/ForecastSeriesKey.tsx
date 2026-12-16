@@ -30,6 +30,15 @@ export function ForecastSeriesKey({
   );
 }
 
+/** Target paths share one look so they never read as another forecast line. */
+export function getForecastTargetStyle() {
+  return {
+    stroke: theme.pageTextSubdued,
+    strokeWidth: 1.5,
+    strokeDasharray: '5 4',
+  };
+}
+
 export function getForecastSeriesStyle(index: number) {
   return {
     stroke: [

@@ -29,6 +29,20 @@ export type ForecastUnscheduledEstimateRequest =
       conditionsOp?: 'and' | 'or';
     };
 
+/** A balance a line should reach; drawn as a straight path from today. */
+export type ForecastTarget = {
+  id: string;
+  /** The balance to reach, or for a relative target the change on its base. */
+  amount: number;
+  /** Day the target is due; absent means the end of the forecast range. */
+  date?: string;
+  /**
+   * Builds on the previous target's amount, or on the balance on its date.
+   * Absent means `amount` is the balance itself.
+   */
+  base?: 'previous-target' | 'previous-balance';
+};
+
 export type ForecastSeries = {
   id: string;
   name: string;
@@ -36,6 +50,7 @@ export type ForecastSeries = {
   conditions: RuleConditionEntity[];
   conditionsOp: 'and' | 'or';
   unscheduledEstimate?: ForecastUnscheduledEstimate;
+  targets?: ForecastTarget[];
 };
 
 export type ForecastDataPoint = {

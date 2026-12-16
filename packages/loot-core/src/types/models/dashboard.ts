@@ -508,6 +508,8 @@ export type GermanCapitalTaxWidget = AbstractWidget<
     taxRate?: number;
     /** Regex for depot trade notes; the default when unset. */
     tradePattern?: string;
+    /** Regex for depot notes to skip without a warning; none when unset. */
+    ignorePattern?: string;
     /** Quote page URL with an {isin} placeholder; no link when unset. */
     priceLookupUrl?: string;
     /** Quote page URL for positions set to Stock; priceLookupUrl when unset. */

@@ -14,6 +14,11 @@ export type ForecastTarget = {
    * Absent means `amount` is the balance itself.
    */
   base?: 'previous-target' | 'previous-balance';
+  /**
+   * For `previous-balance`: never ask for less than the previous target plus
+   * `amount`, so a shortfall there doesn't lower this target.
+   */
+  atLeastPreviousTarget?: boolean;
 };
 
 export type ForecastSeries = {

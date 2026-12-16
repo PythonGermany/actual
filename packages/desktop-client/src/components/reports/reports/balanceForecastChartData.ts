@@ -6,7 +6,7 @@ import * as d from 'date-fns';
 type Granularity = 'Daily' | 'Monthly';
 type ChartDataPoint = { date: string; balance: number };
 
-function getCombinedBalanceByDate(forecastData: ForecastResult) {
+export function getCombinedBalanceByDate(forecastData: ForecastResult) {
   const balancesByDateAndAccount: Record<string, Record<string, number>> = {};
 
   for (const dataPoint of forecastData.dataPoints) {

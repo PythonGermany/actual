@@ -37,6 +37,8 @@ type FormulaEditorProps = {
   categoryBadges?: Record<string, string>;
   singleLine?: boolean;
   showLineNumbers?: boolean;
+  /** Suggest transaction fields in transaction mode; off outside rules. */
+  ruleFields?: boolean;
 };
 
 type BadgePickerState = {
@@ -71,6 +73,7 @@ export function FormulaEditor({
   categoryBadges,
   singleLine = false,
   showLineNumbers = true,
+  ruleFields = true,
 }: FormulaEditorProps) {
   const [activeTheme] = useTheme();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
@@ -305,6 +308,7 @@ export function FormulaEditor({
         variables,
         openBadgePicker,
         categoryBadges,
+        ruleFields,
       ),
       EditorView.lineWrapping,
       EditorView.editable.of(!disabled),
@@ -320,6 +324,7 @@ export function FormulaEditor({
       variables,
       categoryBadges,
       openBadgePicker,
+      ruleFields,
     ],
   );
 

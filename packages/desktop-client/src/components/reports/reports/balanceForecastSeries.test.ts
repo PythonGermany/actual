@@ -170,7 +170,7 @@ describe('buildForecastSeriesChart', () => {
           targetId: 'goal',
           date: '2026-10-04',
           amount: 16000,
-          usesMinimum: false,
+          formulaVariables: expect.objectContaining({ today_balance: 120 }),
         },
       },
       {},

@@ -13,12 +13,18 @@ type FormulaActionEditorProps = {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  /** Extra named values to suggest, with their current value. */
+  variables?: Record<string, number | string>;
+  /** Suggest transaction fields; off where the formula isn't about one. */
+  ruleFields?: boolean;
 };
 
 export function FormulaActionEditor({
   value,
   onChange,
   disabled = false,
+  variables,
+  ruleFields = true,
 }: FormulaActionEditorProps) {
   // Enforce single-line: replace newlines with spaces
   const handleChange = (newValue: string) => {
@@ -47,6 +53,8 @@ export function FormulaActionEditor({
           disabled={disabled}
           singleLine
           showLineNumbers={false}
+          variables={variables}
+          ruleFields={ruleFields}
         />
       </Suspense>
     </View>

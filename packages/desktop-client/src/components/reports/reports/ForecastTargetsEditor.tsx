@@ -5,22 +5,23 @@ import { Select } from '@actual-app/components/select';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
+import { integerToAmount } from '@actual-app/core/shared/util';
 import type { ForecastTarget } from '@actual-app/core/types/models/forecast';
 import * as d from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
 import { FinancialText } from '#components/FinancialText';
-import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 import { PrivacyFilter } from '#components/PrivacyFilter';
+import { FormulaActionEditor } from '#components/rules/FormulaActionEditor';
 import { DateSelect } from '#components/select/DateSelect';
 import { AmountInput } from '#components/util/AmountInput';
 import { useDateFormat } from '#hooks/useDateFormat';
+import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
 
 import type { ResolvedForecastTarget } from './balanceForecastTargets';
 
 type DueMode = 'end' | 'date';
-type BaseMode = 'absolute' | NonNullable<ForecastTarget['base']>;
 
 export function ForecastTargetsEditor({
   lineId,
@@ -42,10 +43,7 @@ export function ForecastTargetsEditor({
 }) {
   const { t } = useTranslation();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
-  // Relative targets build on the one due before them, not the row above.
-  const firstTargetId = [...targets].sort((a, b) =>
-    (a.date ?? rangeEnd).localeCompare(b.date ?? rangeEnd),
-  )[0]?.id;
+  const formulaMode = useFeatureFlag('formulaMode');
 
   function updateTarget(id: string, changes: Partial<ForecastTarget>) {
     onChange(
@@ -55,25 +53,16 @@ export function ForecastTargetsEditor({
     );
   }
 
-  function onBaseChange(target: ForecastTarget, mode: BaseMode) {
-    if (mode === (target.base ?? 'absolute')) {
-      return;
-    }
-    if (mode === 'absolute') {
-      // Keep the balance the target currently asks for.
+  function onFormulaToggle(target: ForecastTarget) {
+    if (target.formula === undefined) {
       updateTarget(target.id, {
-        base: undefined,
-        amount: resolvedTargets?.[target.id]?.amount ?? target.amount,
-        atLeastPreviousTarget: undefined,
+        formula: `=${integerToAmount(target.amount)}`,
       });
     } else {
+      // Keep the balance the formula asks for.
       updateTarget(target.id, {
-        base: mode,
-        amount: target.base === undefined ? 0 : target.amount,
-        atLeastPreviousTarget:
-          mode === 'previous-balance'
-            ? target.atLeastPreviousTarget
-            : undefined,
+        formula: undefined,
+        amount: resolvedTargets?.[target.id]?.amount ?? target.amount,
       });
     }
   }
@@ -121,6 +110,7 @@ export function ForecastTargetsEditor({
         const amountId = `forecast-target-amount-${lineId}-${target.id}`;
         const dueId = `forecast-target-due-${lineId}-${target.id}`;
         const dueMode: DueMode = target.date === undefined ? 'end' : 'date';
+        const hasFormula = target.formula !== undefined;
         return (
           <View
             key={target.id}
@@ -134,25 +124,60 @@ export function ForecastTargetsEditor({
               paddingLeft: 16,
             }}
           >
-            <label htmlFor={amountId}>
-              <Trans>Reach</Trans>
-            </label>
-            <Select<BaseMode>
-              value={target.base ?? 'absolute'}
-              onChange={mode => onBaseChange(target, mode)}
-              options={[
-                ['absolute', t('exactly')],
-                ['previous-target', t('previous target +')],
-                ['previous-balance', t('balance at previous target +')],
-              ]}
-            />
-            <AmountInput
-              id={amountId}
-              value={target.amount}
-              zeroSign="+"
-              onUpdate={amount => updateTarget(target.id, { amount })}
-              style={{ width: 140 }}
-            />
+            {hasFormula ? (
+              <>
+                <span>
+                  <Trans>Reach</Trans>
+                </span>
+                <View style={{ flex: '1 1 220px', minWidth: 180 }}>
+                  <FormulaActionEditor
+                    value={target.formula ?? ''}
+                    onChange={formula => updateTarget(target.id, { formula })}
+                    variables={resolvedTargets?.[target.id]?.formulaVariables}
+                    ruleFields={false}
+                  />
+                </View>
+              </>
+            ) : (
+              <>
+                <label htmlFor={amountId}>
+                  <Trans>Reach</Trans>
+                </label>
+                <AmountInput
+                  id={amountId}
+                  value={target.amount}
+                  onUpdate={amount => updateTarget(target.id, { amount })}
+                  style={{ width: 140 }}
+                />
+              </>
+            )}
+            {(formulaMode || hasFormula) && (
+              <Button
+                variant="bare"
+                style={{
+                  padding: 5,
+                  backgroundColor: hasFormula
+                    ? theme.buttonPrimaryBackground
+                    : undefined,
+                  height: 24,
+                  width: 24,
+                }}
+                aria-label={
+                  hasFormula ? t('Disable formula') : t('Enable formula')
+                }
+                onPress={() => onFormulaToggle(target)}
+              >
+                <span
+                  style={{
+                    fontSize: 14,
+                    fontFamily: 'serif',
+                    textAlign: 'center',
+                  }}
+                >
+                  ƒ
+                </span>
+              </Button>
+            )}
             <label htmlFor={dueId}>
               <Trans>by</Trans>
             </label>
@@ -182,28 +207,8 @@ export function ForecastTargetsEditor({
                 onSelect={date => updateTarget(target.id, { date })}
               />
             )}
-            {target.base === 'previous-balance' &&
-              target.id !== firstTargetId && (
-                <LabeledCheckbox
-                  id={`forecast-target-minimum-${lineId}-${target.id}`}
-                  checked={target.atLeastPreviousTarget ?? false}
-                  onChange={event =>
-                    updateTarget(target.id, {
-                      atLeastPreviousTarget: event.target.checked || undefined,
-                    })
-                  }
-                  style={{ flex: 'none' }}
-                >
-                  <span style={{ marginLeft: 6 }}>
-                    <Trans>at least previous target +</Trans>
-                  </span>
-                </LabeledCheckbox>
-              )}
-            {target.base !== undefined && (
-              <ResolvedHint
-                resolved={resolvedTargets?.[target.id]}
-                isFirst={target.id === firstTargetId}
-              />
+            {hasFormula && (
+              <FormulaHint resolved={resolvedTargets?.[target.id]} />
             )}
             <Button
               variant="bare"
@@ -222,40 +227,33 @@ export function ForecastTargetsEditor({
   );
 }
 
-function ResolvedHint({
+function FormulaHint({
   resolved,
-  isFirst,
 }: {
   resolved: ResolvedForecastTarget | undefined;
-  isFirst: boolean;
 }) {
   const amount = resolved?.amount;
-  if (amount === undefined) {
+  const error = resolved?.formulaError;
+  if (amount !== undefined) {
     return (
-      <span style={{ color: theme.warningText }}>
-        {isFirst ? (
-          <Trans>Today's balance is outside the date range</Trans>
-        ) : (
-          <Trans>The previous target is outside the date range</Trans>
-        )}
-      </span>
-    );
-  }
-  return (
-    <span style={{ color: theme.pageTextLight }}>
-      {isFirst ? (
-        <Trans>
-          = <ResolvedAmount amount={amount} /> from today's balance
-        </Trans>
-      ) : resolved?.usesMinimum ? (
-        <Trans>
-          = <ResolvedAmount amount={amount} /> (minimum, the balance there is
-          lower)
-        </Trans>
-      ) : (
+      <span style={{ color: theme.pageTextLight }}>
         <Trans>
           = <ResolvedAmount amount={amount} />
         </Trans>
+      </span>
+    );
+  }
+  if (!error) {
+    return null;
+  }
+  return (
+    <span style={{ color: theme.warningText }}>
+      {error.type === 'outside-range' ? (
+        <Trans>The formula uses a balance outside the date range</Trans>
+      ) : error.type === 'not-a-number' ? (
+        <Trans>The formula must give a number</Trans>
+      ) : (
+        <Trans>Formula error: {{ detail: error.detail ?? '' }}</Trans>
       )}
     </span>
   );

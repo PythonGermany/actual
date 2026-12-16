@@ -31,12 +31,12 @@ function forecast(points: Array<[string, number, string?]>): ForecastResult {
   };
 }
 
-function target(
-  amount: number,
-  date?: string,
-  base?: ForecastTarget['base'],
-): ForecastTarget {
-  return { id: `${amount}-${date ?? 'end'}`, amount, date, base };
+function target(amount: number, date?: string): ForecastTarget {
+  return { id: `${amount}-${date ?? 'end'}`, amount, date };
+}
+
+function formula(text: string, date?: string): ForecastTarget {
+  return { id: `${text}-${date ?? 'end'}`, amount: 0, date, formula: text };
 }
 
 function dailyPath(
@@ -132,7 +132,7 @@ describe('getNextForecastTarget', () => {
         forecast: data,
         targets: [
           target(800, '2026-09-15'),
-          target(100, '2026-10-10', 'previous-balance'),
+          formula('=previous_balance + 1', '2026-10-10'),
           target(3000, '2026-10-20'),
         ],
       })?.amount,
@@ -157,43 +157,13 @@ describe('resolveLineTargets', () => {
     }).targets.map(resolved => resolved.amount);
   }
 
-  it('chains changes on the previous target', () => {
+  it('sorts targets by due day, undated ones at the range end', () => {
     expect(
-      amounts([
-        target(-300, '2026-10-25', 'previous-target'),
-        target(2000, '2026-10-10'),
-        target(500, '2026-10-20', 'previous-target'),
-      ]),
-    ).toEqual([2000, 2500, 2200]);
+      amounts([target(3000), target(2000, '2026-10-10'), target(500)]),
+    ).toEqual([2000, 3000, 500]);
   });
 
-  it('builds on the balance on the previous target date, past or future', () => {
-    expect(
-      amounts([
-        target(5000, '2026-10-02'),
-        target(100, '2026-10-06', 'previous-balance'),
-        target(100, '2026-10-20', 'previous-balance'),
-      ]),
-    ).toEqual([5000, 1100, 1700]);
-  });
-
-  it('starts the first relative target from the balance today', () => {
-    expect(amounts([target(500, '2026-10-10', 'previous-target')])).toEqual([
-      1500,
-    ]);
-    expect(amounts([target(200, undefined, 'previous-balance')])).toEqual([
-      1200,
-    ]);
-  });
-
-  describe('with a minimum of the previous target', () => {
-    function atLeast(amount: number, date?: string): ForecastTarget {
-      return {
-        ...target(amount, date, 'previous-balance'),
-        atLeastPreviousTarget: true,
-      };
-    }
-
+  describe('with a formula', () => {
     function resolve(targets: ForecastTarget[]) {
       return resolveLineTargets({
         forecast: data,
@@ -202,50 +172,106 @@ describe('resolveLineTargets', () => {
         end: '2026-10-31',
         granularity: 'Daily',
         today: '2026-10-03',
-      }).targets.map(({ amount, usesMinimum }) => ({ amount, usesMinimum }));
+      }).targets.map(({ amount, formulaError }) => ({ amount, formulaError }));
     }
 
-    it('uses the previous target when the balance there falls short', () => {
+    it('reads and returns amounts rather than stored integers', () => {
       expect(
-        resolve([target(2000, '2026-10-06'), atLeast(100, '2026-10-20')]),
-      ).toEqual([
-        { amount: 2000, usesMinimum: false },
-        { amount: 2100, usesMinimum: true },
-      ]);
+        amounts([formula('=25'), formula('="12.5"', '2026-10-10')]),
+      ).toEqual([1250, 2500]);
     });
 
-    it('uses the balance when it beats the previous target', () => {
+    it('starts the first target from the balance today', () => {
       expect(
-        resolve([target(1200, '2026-10-06'), atLeast(100, '2026-10-20')]),
-      ).toEqual([
-        { amount: 1200, usesMinimum: false },
-        { amount: 1700, usesMinimum: false },
-      ]);
+        amounts([
+          formula('=today_balance', '2026-10-10'),
+          formula('=previous_target + 2', '2026-10-11'),
+        ]),
+      ).toEqual([1000, 1200]);
+      expect(amounts([formula('=previous_target + 2')])).toEqual([1200]);
+      expect(amounts([formula('=previous_balance + 2')])).toEqual([1200]);
     });
 
-    it('needs the previous target to be known, except for the first target', () => {
+    it('builds on the previous target, its balance or the forecast', () => {
+      expect(
+        amounts([
+          target(5000, '2026-10-02'),
+          formula('=previous_balance + 1', '2026-10-06'),
+          formula('=previous_target + 5', '2026-10-10'),
+          formula('=forecast_balance + 1', '2026-10-20'),
+        ]),
+      ).toEqual([5000, 1100, 1600, 1700]);
+    });
+
+    it('can keep the previous target as a minimum', () => {
+      const minimum = '=MAX(previous_balance, previous_target) + 1';
+      expect(
+        amounts([target(2000, '2026-10-06'), formula(minimum, '2026-10-20')]),
+      ).toEqual([2000, 2100]);
+      expect(
+        amounts([target(1200, '2026-10-06'), formula(minimum, '2026-10-20')]),
+      ).toEqual([1200, 1700]);
+    });
+
+    it('replaces the amount', () => {
+      expect(
+        amounts([{ ...target(100, '2026-10-10'), formula: '=30' }]),
+      ).toEqual([3000]);
+    });
+
+    it('fails only when it uses a balance outside the range', () => {
       expect(
         resolve([
           target(800, '2026-09-15'),
-          target(100, '2026-10-10', 'previous-balance'),
-          atLeast(100, '2026-10-20'),
-        ]).map(resolved => resolved.amount),
-      ).toEqual([800, undefined, undefined]);
-      expect(resolve([atLeast(200)])).toEqual([
-        { amount: 1200, usesMinimum: false },
+          formula('=previous_balance + 1', '2026-10-10'),
+          formula('=today_balance', '2026-10-12'),
+        ]),
+      ).toEqual([
+        { amount: 800, formulaError: undefined },
+        { amount: undefined, formulaError: { type: 'outside-range' } },
+        { amount: 1000, formulaError: undefined },
       ]);
     });
-  });
 
-  it('cannot resolve a base outside the forecast range', () => {
-    expect(
-      amounts([
-        target(800, '2026-09-15'),
-        target(100, '2026-10-10', 'previous-balance'),
-        target(100, '2026-10-12', 'previous-target'),
-        target(100, '2026-10-20', 'previous-balance'),
-      ]),
-    ).toEqual([800, undefined, undefined, 1700]);
+    it('reports a result that is not a number and broken formulas', () => {
+      expect(
+        resolve([
+          formula('="abc"', '2026-10-10'),
+          formula('=1+', '2026-10-11'),
+          formula('10', '2026-10-12'),
+          formula('=BALANCE_OF("Checking")', '2026-10-13'),
+        ]).map(({ formulaError }) => formulaError?.type),
+      ).toEqual(['not-a-number', 'formula', 'formula', 'formula']);
+    });
+
+    it('offers only the known values to the editor', () => {
+      const [, resolved] = resolveLineTargets({
+        forecast: data,
+        targets: [target(800, '2026-09-15'), formula('=1', '2026-10-10')],
+        start: '2026-10-01',
+        end: '2026-10-31',
+        granularity: 'Daily',
+        today: '2026-10-03',
+      }).targets;
+      expect(resolved.formulaVariables).toEqual({
+        today: '2026-10-03',
+        target_date: '2026-10-10',
+        today_balance: 10,
+        previous_target: 8,
+        forecast_balance: 16,
+      });
+    });
+
+    it('cannot build on a failed target, but on the balance on its day', () => {
+      expect(
+        amounts([
+          target(800, '2026-09-15'),
+          formula('=previous_balance + 1', '2026-10-10'),
+          formula('=previous_target + 1', '2026-10-12'),
+          formula('=previous_balance + 1', '2026-10-20'),
+        ]),
+      ).toEqual([800, undefined, undefined, 1700]);
+    });
   });
 });
 
@@ -284,12 +310,12 @@ describe('buildForecastTargetPath', () => {
     });
   });
 
-  it('draws relative targets at their resolved amount and skips unresolved ones', () => {
+  it('draws formula targets at their result and skips failed ones', () => {
     const { points, vertices } = dailyPath(
       [
         target(1200, '2026-10-05'),
-        target(200, '2026-10-07', 'previous-target'),
-        target(100, '2026-10-06', 'previous-balance'),
+        formula('=previous_target + 2', '2026-10-07'),
+        formula('=previous_balance + 1', '2026-10-06'),
       ],
       { end: '2026-10-07' },
     );
@@ -302,11 +328,11 @@ describe('buildForecastTargetPath', () => {
     });
     expect(vertices.map(vertex => vertex.amount)).toEqual([1200, 1100, 1300]);
 
-    // The forecast starts on 2026-10-01, so the first relative base is unknown.
+    // The forecast starts on 2026-10-01, so the balance on 2026-09-20 is unknown.
     expect(
       dailyPath([
         target(5000, '2026-09-20'),
-        target(100, '2026-10-05', 'previous-balance'),
+        formula('=previous_balance + 1', '2026-10-05'),
         target(1500, '2026-10-07'),
       ]).points,
     ).toEqual({

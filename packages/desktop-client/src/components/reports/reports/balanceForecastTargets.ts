@@ -6,6 +6,11 @@ import type {
 } from '@actual-app/core/types/models/forecast';
 
 import { getCombinedBalanceByDate } from './balanceForecastChartData';
+import {
+  evaluateForecastTargetFormula,
+  getForecastTargetFormulaVariables,
+} from './forecastTargetFormula';
+import type { ForecastTargetFormulaError } from './forecastTargetFormula';
 
 type Granularity = 'Daily' | 'Monthly';
 
@@ -45,16 +50,18 @@ function getForecastBalanceInRange(
 export type ResolvedForecastTarget = {
   targetId: string;
   date: string;
-  /** Balance to reach; undefined when a relative target's base is unknown. */
+  /** Balance to reach; undefined when the target's formula fails. */
   amount: number | undefined;
-  /** The minimum from the previous target was higher and applies. */
-  usesMinimum: boolean;
+  /** Why the target's formula gave no balance. */
+  formulaError?: ForecastTargetFormulaError;
+  /** The values a formula on this target can use, for autocomplete. */
+  formulaVariables: Record<string, number | string>;
 };
 
 /**
  * Targets with their due day and the balance to reach, oldest first.
- * Undated targets are due at `rangeEnd`; relative targets build on the one
- * before them, and the first one on `startBalance`.
+ * Undated targets are due at `rangeEnd`. A formula can build on the target
+ * before it; the first one sees `startBalance` as its previous target.
  */
 export function resolveForecastTargets(
   targets: ForecastTarget[] | undefined,
@@ -62,10 +69,12 @@ export function resolveForecastTargets(
     rangeEnd,
     startBalance,
     balanceOn,
+    today = monthUtils.currentDay(),
   }: {
     rangeEnd: string;
     startBalance: number | undefined;
     balanceOn: (date: string) => number | undefined;
+    today?: string;
   },
 ) {
   const sorted = (targets ?? [])
@@ -75,29 +84,25 @@ export function resolveForecastTargets(
   const resolved: ResolvedForecastTarget[] = [];
   for (const { target, date } of sorted) {
     const previous = resolved.at(-1);
-    const base =
-      target.base === undefined
-        ? 0
-        : !previous
-          ? startBalance
-          : target.base === 'previous-target'
-            ? previous.amount
-            : balanceOn(previous.date);
-    const hasMinimum =
-      target.base === 'previous-balance' &&
-      target.atLeastPreviousTarget === true &&
-      previous !== undefined;
-
-    let amount: number | undefined;
-    let usesMinimum = false;
-    if (base !== undefined && !hasMinimum) {
-      amount = base + target.amount;
-    } else if (base !== undefined && previous?.amount !== undefined) {
-      // Both bases must be known to tell which one is higher.
-      usesMinimum = previous.amount > base;
-      amount = Math.max(base, previous.amount) + target.amount;
-    }
-    resolved.push({ targetId: target.id, date, amount, usesMinimum });
+    const formulaInputs = {
+      today,
+      targetDate: date,
+      todayBalance: startBalance,
+      previousTarget: previous ? previous.amount : startBalance,
+      previousBalance: previous ? balanceOn(previous.date) : startBalance,
+      forecastBalance: balanceOn(date),
+    };
+    const result =
+      target.formula === undefined
+        ? { amount: target.amount, error: undefined }
+        : evaluateForecastTargetFormula(target.formula, formulaInputs);
+    resolved.push({
+      targetId: target.id,
+      date,
+      amount: result.amount,
+      formulaError: result.error,
+      formulaVariables: getForecastTargetFormulaVariables(formulaInputs),
+    });
   }
   return resolved;
 }
@@ -112,8 +117,8 @@ type LineTargetsOptions = {
 };
 
 /**
- * A line's targets resolved against its forecast. The path and the first
- * relative target start at the balance today, or at the range start if later.
+ * A line's targets resolved against its forecast. The path and the formulas'
+ * `today_balance` start at the balance today, or at the range start if later.
  */
 export function resolveLineTargets({
   forecast,
@@ -135,6 +140,7 @@ export function resolveLineTargets({
       rangeEnd: endDate,
       startBalance: anchorBalance,
       balanceOn: date => getForecastBalanceInRange(forecast, date),
+      today,
     }),
   };
 }

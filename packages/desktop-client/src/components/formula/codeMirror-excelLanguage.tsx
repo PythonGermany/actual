@@ -601,6 +601,7 @@ export function excelFormulaAutocomplete(
   queries?: Record<string, unknown>,
   variables?: Record<string, number | string>,
   categoryBadges?: Record<string, string>,
+  ruleFields = true,
 ): Extension {
   const functionCompletions = getFunctionCompletions(mode);
   const queryCompletions =
@@ -660,7 +661,9 @@ export function excelFormulaAutocomplete(
           ...budgetCategoryCompletions,
           ...queryCompletions,
           ...functionCompletions,
-          ...(mode === 'transaction' ? getRuleFieldCompletions() : []),
+          ...(mode === 'transaction' && ruleFields
+            ? getRuleFieldCompletions()
+            : []),
         ];
 
         const contextualSuggestions: Completion[] = activeFunctionContext
@@ -705,7 +708,10 @@ export function excelFormulaAutocomplete(
 }
 
 // Hover tooltip for documentation
-export function excelFormulaHover(mode: FormulaMode): Extension {
+export function excelFormulaHover(
+  mode: FormulaMode,
+  ruleFields = true,
+): Extension {
   return hoverTooltip((view, pos) => {
     const word = view.state.wordAt(pos);
     if (!word) return null;
@@ -740,7 +746,7 @@ export function excelFormulaHover(mode: FormulaMode): Extension {
     }
 
     // Transaction fields
-    if (mode === 'transaction') {
+    if (mode === 'transaction' && ruleFields) {
       const field = getRuleFieldCompletions().find(f => f.label === w);
       if (field) {
         return {
@@ -1179,11 +1185,18 @@ export function excelFormulaExtension(
   variables?: Record<string, number | string>,
   onBadgeClick?: (details: FormulaBadgeClick) => void,
   categoryBadges?: Record<string, string>,
+  ruleFields = true,
 ): Extension[] {
   return [
     excelFormulaLanguage,
-    excelFormulaAutocomplete(mode, queries, variables, categoryBadges),
-    excelFormulaHover(mode),
+    excelFormulaAutocomplete(
+      mode,
+      queries,
+      variables,
+      categoryBadges,
+      ruleFields,
+    ),
+    excelFormulaHover(mode, ruleFields),
     formulaBadgeExtension(
       mode,
       queries,

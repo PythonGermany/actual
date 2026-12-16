@@ -24,26 +24,47 @@ A target is a balance you want a forecast line to reach, such as $5,000 in savin
 
 1. Select **Compare lines** (or **Edit lines**) in the report header to open the line editor.
 2. Under **Targets**, select **Add target**. A new target starts at the line's ending balance.
-3. Choose what the amount means:
-   - **exactly**: the amount is the balance to reach.
-   - **previous target +**: the amount is added to the previous target. For example, $1,000 after a $5,000 target asks for $6,000.
-   - **balance at previous target +**: the amount is added to the line's balance on the previous target's date. That is the actual balance if the date has passed, and the forecast if it is still ahead. Select **at least previous target +** to set a minimum: the target then asks for the previous target plus the amount whenever that is higher, so falling short of one target doesn't lower the next one.
+3. Enter the balance to reach, or select **ƒ** to calculate it with a formula (see below).
 4. Choose when the target is due:
    - **End of range**: the target follows the end of the report's date range.
    - **Date**: the target is due on the date you pick.
 5. Select **Save widget** to keep the targets for the dashboard widget.
 
-"Previous" means the target due just before, not the row above it in the list. The earliest target builds on today's balance, or on the balance at the start of the range if the range starts later. Use a negative amount to plan for a lower balance. The editor shows the balance each relative target works out to.
-
-:::note
-
-A target based on the balance at the previous target can only be calculated when that date is inside the report's date range. Otherwise the editor says so and the target is not drawn. Widen the date range to include the earlier target.
-
-:::
-
 The chart draws a grey dashed line straight from today's balance to the next target, then on to each following target, with a small circle on each target. If the forecast line stays above the dashed line, you are on track. Targets that are already due are not drawn. On monthly charts, a target is placed on the month it falls in.
 
 The table above the chart shows each line's next target and how far the forecast is ahead of it or short of it on that date.
+
+### Targets From a Formula
+
+With [Excel formula mode](./formulas.md) turned on, each target has an **ƒ** button. Select it to calculate the balance to reach with a formula, written the same way as a [rule formula](./formulas.md#rule-formulas). The editor shows the balance the formula works out to. Select **ƒ** again to keep that balance as a fixed amount.
+
+A target formula can use these values:
+
+| Value              | Meaning                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `today_balance`    | The line's balance today, or at the start of the range if the range starts later. The dashed line starts here.                                                   |
+| `previous_target`  | The balance the previous target asks for. For the first target, this is `today_balance`.                                                                         |
+| `previous_balance` | The line's balance on the previous target's date: the actual balance if the date has passed, the forecast if not. For the first target, this is `today_balance`. |
+| `forecast_balance` | The line's forecast on this target's date.                                                                                                                       |
+| `today`            | Today's date.                                                                                                                                                    |
+| `target_date`      | The date this target is due.                                                                                                                                     |
+
+"Previous" means the target due just before, not the row above it in the list. Some examples:
+
+| Formula                                          | Target                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------- |
+| `=previous_target + 1000`                        | $1,000 more than the previous target                                      |
+| `=previous_balance + 1000`                       | $1,000 more than the balance on the previous target's date                |
+| `=MAX(previous_balance, previous_target) + 1000` | the same, but falling short of the previous target doesn't lower this one |
+| `=forecast_balance * 1.1`                        | 10% above the forecast                                                    |
+
+`BALANCE_OF` is not available in target formulas.
+
+:::note
+
+Balances are only known inside the report's date range. A formula that uses a balance from outside it, such as `previous_balance` for a target due before the range starts, can't be calculated. The editor says so and the target is not drawn. Widen the date range to include the earlier target.
+
+:::
 
 ## Important information
 

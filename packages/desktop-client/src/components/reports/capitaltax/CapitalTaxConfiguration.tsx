@@ -35,6 +35,13 @@ type ConfigurationTab = 'depots' | 'patterns' | 'selling' | 'lookup';
 
 const PATTERN_FIELD_STYLE = { width: 520, maxWidth: '100%' } as const;
 
+type PatternField = 'trade' | 'ignore';
+
+const PATTERN_CONFIG_KEYS = {
+  trade: 'tradePattern',
+  ignore: 'ignorePattern',
+} as const satisfies Record<PatternField, keyof CapitalTaxConfig>;
+
 type CapitalTaxConfigurationProps = {
   accounts: AccountEntity[];
   config: CapitalTaxConfig;
@@ -64,20 +71,20 @@ export function CapitalTaxConfiguration({
   const latestKnownPercent = `${(basiszinsFor(taxYear).rate * 100).toFixed(2)}`;
   const [activeTab, setActiveTab] = useState<ConfigurationTab>('depots');
   const [patternErrors, setPatternErrors] = useState<
-    Partial<Record<'trade', string>>
+    Partial<Record<PatternField, string>>
   >({});
   // Bumped on reset so the uncontrolled pattern inputs pick up the cleared values.
   const [resetCount, setResetCount] = useState(0);
   const openAccounts = accounts.filter(a => !a.tombstone);
 
-  const savePattern = (field: 'trade', value: string) => {
+  const savePattern = (field: PatternField, value: string) => {
     const compiled = compileNotePatterns({ [field]: value });
     if ('error' in compiled) {
       setPatternErrors(errors => ({ ...errors, [field]: compiled.error }));
       return;
     }
     setPatternErrors(errors => ({ ...errors, [field]: undefined }));
-    onConfigChange({ tradePattern: value.trim() || undefined });
+    onConfigChange({ [PATTERN_CONFIG_KEYS[field]]: value.trim() || undefined });
   };
 
   const patternGroups = [
@@ -89,6 +96,16 @@ export function CapitalTaxConfiguration({
       placeholder: DEFAULT_TRADE_PATTERN,
       help: t(
         'A regular expression matched against the notes of depot transactions. It needs the named groups (?<qty>…) for the number of shares and (?<isin>…) for the fund. The default matches "10x #IE00EXAMPLE1". A positive amount is a buy, a negative one a sale.',
+      ),
+    },
+    {
+      field: 'ignore' as const,
+      heading: t('Ignored'),
+      label: t('Ignore note pattern'),
+      value: config.ignorePattern ?? '',
+      placeholder: undefined,
+      help: t(
+        'A regular expression for depot transactions that are not trades, e.g. #generated. Transactions whose note matches it are skipped without a warning; a note that matches the trade pattern still counts as a trade. Leave it empty to ignore nothing.',
       ),
     },
   ];
@@ -113,7 +130,7 @@ export function CapitalTaxConfiguration({
           selected={activeTab === 'patterns'}
           onSelect={() => setActiveTab('patterns')}
         >
-          <Trans>Note pattern</Trans>
+          <Trans>Note patterns</Trans>
         </ModeButton>
         <ModeButton
           selected={activeTab === 'selling'}
@@ -144,7 +161,8 @@ export function CapitalTaxConfiguration({
           )
         ) : activeTab === 'patterns' ? (
           <Trans>
-            How depot trades are recognised in your transaction notes.
+            How depot trades are recognised in your transaction notes, and which
+            other depot transactions to skip without a warning.
           </Trans>
         ) : activeTab === 'lookup' ? (
           <Trans>
@@ -325,11 +343,14 @@ export function CapitalTaxConfiguration({
             onPress={() => {
               setPatternErrors({});
               setResetCount(count => count + 1);
-              onConfigChange({ tradePattern: undefined });
+              onConfigChange({
+                tradePattern: undefined,
+                ignorePattern: undefined,
+              });
             }}
             style={{ alignSelf: 'flex-start' }}
           >
-            <Trans>Reset note pattern</Trans>
+            <Trans>Reset note patterns</Trans>
           </Button>
         </View>
       )}

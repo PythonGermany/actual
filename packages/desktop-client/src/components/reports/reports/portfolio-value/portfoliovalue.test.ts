@@ -22,6 +22,7 @@ import {
   readJsonSeries,
   toDay,
 } from './portfoliovalue-prices';
+import { toTxnRows } from './portfoliovalue-spreadsheet';
 
 const A = 'IE00EXAMPLE1';
 const B = 'DE00EXAMPLE2';
@@ -116,6 +117,37 @@ describe('parseTrades', () => {
     expect([...firstTradeDates(trades)]).toEqual([
       [A, '2026-01-01'],
       [B, '2026-02-01'],
+    ]);
+  });
+
+  it('leaves gain adjustments on the depot out, even when they match', () => {
+    const query = (
+      notes: string,
+      amount: number,
+      importedId: string | null,
+    ) => ({
+      date: '2026-01-02',
+      notes,
+      amount,
+      account: 'depot',
+      is_child: false,
+      imported_id: importedId,
+    });
+    const { trades, warnings } = parseTrades(
+      toTxnRows([
+        query(`10x #${A}`, 100000, null),
+        query(
+          'Portfolio Value gain adjustment #generated',
+          500,
+          'portfolio-value-gain:w1',
+        ),
+        query(`1x #${A}`, 700, 'portfolio-value-gain:w2'),
+      ]),
+      pattern(),
+    );
+    expect(warnings).toEqual([]);
+    expect(trades).toEqual([
+      { date: '2026-01-02', isin: A, qty: 10, amount: 100000 },
     ]);
   });
 });

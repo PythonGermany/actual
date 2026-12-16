@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Block } from '@actual-app/components/block';
@@ -20,6 +20,7 @@ import { useFormat } from '#hooks/useFormat';
 
 import { granularityOf } from './portfoliovalue';
 import { formatPercent } from './portfoliovalueFormat';
+import { syncPortfolioGain } from './portfoliovalueGainSync';
 import { PortfolioValueGraph } from './PortfolioValueGraph';
 import type { PortfolioValueWidget } from './portfoliovalueTypes';
 import { portfolioTimeRange, usePortfolioData } from './usePortfolioData';
@@ -58,6 +59,11 @@ function PortfolioValueCardInner({
   );
   const hasAccounts = (meta?.accounts?.length ?? 0) > 0;
   const summary = data?.summary;
+
+  // Keeps the gain account current; skips settings synced a moment ago.
+  useEffect(() => {
+    void syncPortfolioGain(widgetId, meta);
+  }, [widgetId, meta]);
 
   return (
     <ReportCard

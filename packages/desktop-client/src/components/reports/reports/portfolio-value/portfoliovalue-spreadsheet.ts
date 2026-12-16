@@ -1,3 +1,4 @@
+import { isPortfolioGainRow } from '@actual-app/core/shared/portfolio-gain';
 import { q } from '@actual-app/core/shared/query';
 
 import type { useSpreadsheet } from '#hooks/useSpreadsheet';
@@ -6,12 +7,13 @@ import { aqlQuery } from '#queries/aqlQuery';
 import { compileTradePattern, parseTrades } from './portfoliovalue';
 import type { Trade, TxnRow } from './portfoliovalue';
 
-type QueryRow = {
+export type QueryRow = {
   date: string;
   notes: string | null;
   amount: number;
   account: string;
   is_child: boolean;
+  imported_id: string | null;
 };
 
 export type PortfolioTrades = {
@@ -41,16 +43,29 @@ export async function loadPortfolioTrades({
   const { data }: { data: QueryRow[] } = await aqlQuery(
     q('transactions')
       .filter({ account: { $oneof: [...accounts] } })
-      .select(['date', 'notes', 'amount', 'account', 'is_child']),
+      .select([
+        'date',
+        'notes',
+        'amount',
+        'account',
+        'is_child',
+        'imported_id',
+      ]),
   );
-  const rows: TxnRow[] = data.map(r => ({
-    account: r.account,
-    date: r.date,
-    notes: r.notes ?? '',
-    amount: r.amount,
-    isSplitChild: r.is_child,
-  }));
-  return parseTrades(rows, pattern);
+  return parseTrades(toTxnRows(data), pattern);
+}
+
+/** The depot rows as trade candidates; gain adjustments are never trades. */
+export function toTxnRows(data: readonly QueryRow[]): TxnRow[] {
+  return data
+    .filter(r => !isPortfolioGainRow(r.imported_id))
+    .map(r => ({
+      account: r.account,
+      date: r.date,
+      notes: r.notes ?? '',
+      amount: r.amount,
+      isSplitChild: r.is_child,
+    }));
 }
 
 /** Data function for useReport: the trades of the depot accounts. */

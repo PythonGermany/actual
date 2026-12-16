@@ -39,6 +39,7 @@ import type { PositionType } from './portfoliovalue-prices';
 import { PortfolioValueConfiguration } from './PortfolioValueConfiguration';
 import type { PortfolioValueConfig } from './PortfolioValueConfiguration';
 import { formatPercent } from './portfoliovalueFormat';
+import { describeGainSync, syncPortfolioGain } from './portfoliovalueGainSync';
 import { PortfolioValueGraph } from './PortfolioValueGraph';
 import { PortfolioValuePositionsTable } from './PortfolioValuePositionsTable';
 import type { PortfolioValueWidget } from './portfoliovalueTypes';
@@ -85,6 +86,8 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
     stockLookupUrl: widget?.meta?.stockLookupUrl,
     livePrices: widget?.meta?.livePrices,
     history: widget?.meta?.history,
+    gainAccount: widget?.meta?.gainAccount,
+    gainTag: widget?.meta?.gainTag,
   }));
   const [prices, setPrices] = useState<Record<string, number>>(
     () => widget?.meta?.prices ?? {},
@@ -158,27 +161,29 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
       throw new Error('No widget that could be saved.');
     }
     const timeFrame: TimeFrame = range;
+    const meta = {
+      ...(widget.meta ?? {}),
+      ...config,
+      prices,
+      positionTypes,
+      timeFrame,
+      interval,
+    };
     updateDashboardWidgetMutation.mutate(
+      { widget: { id: widget.id, meta } },
       {
-        widget: {
-          id: widget.id,
-          meta: {
-            ...(widget.meta ?? {}),
-            ...config,
-            prices,
-            positionTypes,
-            timeFrame,
-            interval,
-          },
-        },
-      },
-      {
-        onSuccess: () => {
+        onSuccess: async () => {
+          const outcome = await syncPortfolioGain(widget.id, meta, {
+            force: true,
+          });
+          const gainMessage = describeGainSync(outcome, t);
           dispatch(
             addNotification({
               notification: {
-                type: 'message',
-                message: t('Dashboard widget successfully saved.'),
+                type: outcome.status === 'skipped' ? 'warning' : 'message',
+                message: gainMessage
+                  ? `${t('Dashboard widget successfully saved.')} ${gainMessage}`
+                  : t('Dashboard widget successfully saved.'),
               },
             }),
           );

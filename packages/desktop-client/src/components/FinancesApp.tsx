@@ -37,6 +37,7 @@ import { NotificationsPage } from './news/NotificationsPage';
 import { Notifications } from './Notifications';
 import { MobilePageHeaderProvider, MobilePageHeaderSlot } from './Page';
 import { Reports } from './reports';
+import { usePortfolioGainSyncOnStart } from './reports/reports/portfolio-value/usePortfolioGainSyncOnStart';
 import { NarrowAlternate, WideComponent } from './responsive';
 import { useMultiuserEnabled } from './ServerContext';
 import {
@@ -119,6 +120,7 @@ export function FinancesApp() {
   const multiuserEnabled = useMultiuserEnabled();
 
   useAutomaticBankSync();
+  usePortfolioGainSyncOnStart();
   useNewsNotification();
 
   const init = useEffectEvent(() => {

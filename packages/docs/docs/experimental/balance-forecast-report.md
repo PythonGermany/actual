@@ -58,7 +58,11 @@ A target formula can use these values:
 | `=MAX(previous_balance, previous_target) + 1000` | the same, but falling short of the previous target doesn't lower this one |
 | `=forecast_balance * 1.1`                        | 10% above the forecast                                                    |
 
-`BALANCE_OF` is not available in target formulas.
+Target formulas can also read budget data, as in [formula cards](./formulas.md#formula-cards):
+
+- `BALANCE_OF("Checking")` gives the account's current balance.
+- `BUDGET_QUERY` gives budgeted, spent or balance amounts of categories.
+- `QUERY` and `QUERY_COUNT` don't work in targets, because they need the named queries of a formula card.
 
 :::note
 

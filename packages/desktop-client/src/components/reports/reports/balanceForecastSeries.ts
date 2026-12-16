@@ -12,6 +12,7 @@ import {
   getNextForecastTarget,
   resolveLineTargets,
 } from './balanceForecastTargets';
+import type { ForecastTargetFormulaQuery } from './forecastTargetFormula';
 
 export const MAX_FORECAST_SERIES = 4;
 
@@ -22,6 +23,7 @@ export function buildForecastSeriesChart({
   end,
   granularity,
   today,
+  formulaQuery,
 }: {
   forecasts: Array<{ id: string; forecast: ForecastResult }> | undefined;
   series?: ForecastSeries[];
@@ -29,6 +31,8 @@ export function buildForecastSeriesChart({
   end: string;
   granularity: 'Daily' | 'Monthly';
   today?: string;
+  /** Data for query functions in target formulas, fetched beforehand. */
+  formulaQuery?: ForecastTargetFormulaQuery;
 }) {
   const lines = (forecasts ?? []).map(({ id, forecast }, index) => {
     const options = { forecastData: forecast, start, end, granularity };
@@ -42,6 +46,7 @@ export function buildForecastSeriesChart({
       end,
       granularity,
       today,
+      formulaQuery,
     };
     const targetPath = buildForecastTargetPath(targetOptions);
     return {

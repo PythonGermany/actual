@@ -1,3 +1,4 @@
+import type { FormulaQueryContext } from '@actual-app/core/shared/formulas/customFunctions';
 import { amountToInteger, integerToAmount } from '@actual-app/core/shared/util';
 import { HyperFormula } from 'hyperformula';
 
@@ -15,8 +16,14 @@ export type ForecastTargetFormulaInputs = {
   forecastBalance: number | undefined;
 };
 
+/**
+ * Data that query functions such as `BALANCE_OF` read, fetched beforehand;
+ * `loading` while that fetch runs.
+ */
+export type ForecastTargetFormulaQuery = FormulaQueryContext | 'loading';
+
 export type ForecastTargetFormulaError = {
-  type: 'outside-range' | 'not-a-number' | 'formula';
+  type: 'outside-range' | 'not-a-number' | 'formula' | 'loading';
   detail?: string;
 };
 
@@ -25,7 +32,9 @@ export type ForecastTargetFormulaResult =
   | { amount?: undefined; error: ForecastTargetFormulaError };
 
 const MAX_CACHED_RESULTS = 100;
-const cache = new Map<string, ForecastTargetFormulaResult>();
+const NO_QUERY = {};
+// One cache per fetched context, so new data never returns a stale result.
+const caches = new WeakMap<object, Map<string, ForecastTargetFormulaResult>>();
 
 /**
  * The named values a target formula reads, as amounts like rule formulas.
@@ -53,14 +62,25 @@ export function getForecastTargetFormulaVariables(
 export function evaluateForecastTargetFormula(
   formula: string,
   inputs: ForecastTargetFormulaInputs,
+  formulaQuery?: ForecastTargetFormulaQuery,
 ): ForecastTargetFormulaResult {
+  if (formulaQuery === 'loading') {
+    return { error: { type: 'loading' } };
+  }
+
+  const cacheOwner = formulaQuery ?? NO_QUERY;
+  let cache = caches.get(cacheOwner);
+  if (!cache) {
+    cache = new Map();
+    caches.set(cacheOwner, cache);
+  }
   const key = JSON.stringify([formula, inputs]);
   const cached = cache.get(key);
   if (cached) {
     return cached;
   }
 
-  const result = evaluate(formula, inputs);
+  const result = evaluate(formula, inputs, formulaQuery);
   if (cache.size >= MAX_CACHED_RESULTS) {
     cache.delete(cache.keys().next().value ?? '');
   }
@@ -80,16 +100,11 @@ function getBalances(inputs: ForecastTargetFormulaInputs) {
 function evaluate(
   formula: string,
   inputs: ForecastTargetFormulaInputs,
+  formulaQuery: FormulaQueryContext | undefined,
 ): ForecastTargetFormulaResult {
   if (!formula.startsWith('=')) {
     return {
       error: { type: 'formula', detail: 'Formula must start with =' },
-    };
-  }
-  // Without prefetched balances it would quietly give 0.
-  if (/BALANCE_OF\s*\(/i.test(formula)) {
-    return {
-      error: { type: 'formula', detail: 'BALANCE_OF is not available here' },
     };
   }
 
@@ -99,6 +114,7 @@ function evaluate(
       licenseKey: 'gpl-v3',
       language: 'enUS',
       dateFormats: ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD'],
+      context: formulaQuery ? { formulaQuery } : undefined,
     });
     const sheetId = hfInstance.getSheetId(hfInstance.addSheet('Sheet1'));
     if (sheetId === undefined) {
@@ -120,7 +136,8 @@ function evaluate(
     const cellValue = hfInstance.getCellValue(address);
 
     if (cellValue && typeof cellValue === 'object' && 'type' in cellValue) {
-      return cellValue.type === 'NA'
+      // Our unknown balances are a bare #N/A; functions explain theirs.
+      return cellValue.type === 'NA' && !cellValue.message
         ? { error: { type: 'outside-range' } }
         : {
             error: {

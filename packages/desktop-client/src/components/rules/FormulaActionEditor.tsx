@@ -3,6 +3,8 @@ import React, { lazy, Suspense } from 'react';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
+import type { FormulaFunctionScope } from '#components/formula/formulaCatalog';
+
 const FormulaEditor = lazy(() =>
   import('#components/formula/FormulaEditor').then(module => ({
     default: module.FormulaEditor,
@@ -15,8 +17,8 @@ type FormulaActionEditorProps = {
   disabled?: boolean;
   /** Extra named values to suggest, with their current value. */
   variables?: Record<string, number | string>;
-  /** Suggest transaction fields; off where the formula isn't about one. */
-  ruleFields?: boolean;
+  /** Functions to offer instead of the rule ones; pass a stable object. */
+  functionScope?: FormulaFunctionScope;
 };
 
 export function FormulaActionEditor({
@@ -24,7 +26,7 @@ export function FormulaActionEditor({
   onChange,
   disabled = false,
   variables,
-  ruleFields = true,
+  functionScope,
 }: FormulaActionEditorProps) {
   // Enforce single-line: replace newlines with spaces
   const handleChange = (newValue: string) => {
@@ -54,7 +56,7 @@ export function FormulaActionEditor({
           singleLine
           showLineNumbers={false}
           variables={variables}
-          ruleFields={ruleFields}
+          functionScope={functionScope}
         />
       </Suspense>
     </View>

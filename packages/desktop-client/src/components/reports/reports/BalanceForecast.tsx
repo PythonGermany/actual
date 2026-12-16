@@ -75,6 +75,7 @@ import {
   renderForecastTargetMarkers,
   renderForecastTargetPaths,
 } from './forecastTargetMarks';
+import { useForecastTargetFormulaQuery } from './useForecastTargetFormulaQuery';
 
 export function BalanceForecast() {
   const params = useParams();
@@ -377,6 +378,10 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
     end: chartRange.end,
     granularity,
   });
+  const formulaQuery = useForecastTargetFormulaQuery(
+    activeSeries,
+    getForecastRange(chartRange.start, chartRange.end, granularity).endDate,
+  );
   const comparison = buildForecastSeriesChart({
     forecasts,
     series: activeSeries?.map((line, index) => ({
@@ -386,6 +391,7 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
     start: chartRange.start,
     end: chartRange.end,
     granularity,
+    formulaQuery,
   });
   const visibleChartData = activeSeries ? comparison.chartData : chartData;
   const formatYTick = (value: number) =>

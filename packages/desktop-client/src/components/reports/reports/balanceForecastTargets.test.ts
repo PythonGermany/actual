@@ -1,3 +1,4 @@
+import type { FormulaQueryContext } from '@actual-app/core/shared/formulas/customFunctions';
 import type {
   ForecastResult,
   ForecastTarget,
@@ -10,6 +11,7 @@ import {
   getNextForecastTarget,
   resolveLineTargets,
 } from './balanceForecastTargets';
+import type { ForecastTargetFormulaQuery } from './forecastTargetFormula';
 
 function forecast(points: Array<[string, number, string?]>): ForecastResult {
   return {
@@ -164,7 +166,10 @@ describe('resolveLineTargets', () => {
   });
 
   describe('with a formula', () => {
-    function resolve(targets: ForecastTarget[]) {
+    function resolve(
+      targets: ForecastTarget[],
+      formulaQuery?: ForecastTargetFormulaQuery,
+    ) {
       return resolveLineTargets({
         forecast: data,
         targets,
@@ -172,6 +177,7 @@ describe('resolveLineTargets', () => {
         end: '2026-10-31',
         granularity: 'Daily',
         today: '2026-10-03',
+        formulaQuery,
       }).targets.map(({ amount, formulaError }) => ({ amount, formulaError }));
     }
 
@@ -239,9 +245,32 @@ describe('resolveLineTargets', () => {
           formula('="abc"', '2026-10-10'),
           formula('=1+', '2026-10-11'),
           formula('10', '2026-10-12'),
-          formula('=BALANCE_OF("Checking")', '2026-10-13'),
         ]).map(({ formulaError }) => formulaError?.type),
-      ).toEqual(['not-a-number', 'formula', 'formula', 'formula']);
+      ).toEqual(['not-a-number', 'formula', 'formula']);
+    });
+
+    it('reads query functions from the data fetched for them', () => {
+      const formulaQuery = {
+        balanceOfPrefetch: new Map([['Checking', 12.5]]),
+      } satisfies FormulaQueryContext;
+      expect(
+        resolve(
+          [formula('=BALANCE_OF("Checking") + previous_target', '2026-10-10')],
+          formulaQuery,
+        ),
+      ).toEqual([{ amount: 2250, formulaError: undefined }]);
+    });
+
+    it('waits for that data before resolving a formula', () => {
+      expect(
+        resolve(
+          [target(800, '2026-10-05'), formula('=1', '2026-10-10')],
+          'loading',
+        ),
+      ).toEqual([
+        { amount: 800, formulaError: undefined },
+        { amount: undefined, formulaError: { type: 'loading' } },
+      ]);
     });
 
     it('offers only the known values to the editor', () => {

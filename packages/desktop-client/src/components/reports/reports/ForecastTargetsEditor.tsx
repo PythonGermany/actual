@@ -11,6 +11,7 @@ import * as d from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
 import { FinancialText } from '#components/FinancialText';
+import type { FormulaFunctionScope } from '#components/formula/formulaCatalog';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { FormulaActionEditor } from '#components/rules/FormulaActionEditor';
 import { DateSelect } from '#components/select/DateSelect';
@@ -22,6 +23,18 @@ import { useFormat } from '#hooks/useFormat';
 import type { ResolvedForecastTarget } from './balanceForecastTargets';
 
 type DueMode = 'end' | 'date';
+
+// Every function that works without a formula card's named queries.
+const TARGET_FUNCTION_SCOPE: FormulaFunctionScope = {
+  functionModes: ['transaction', 'query'],
+  excludedFunctions: [
+    'QUERY',
+    'QUERY_COUNT',
+    'QUERY_EXTRACT_CATEGORIES',
+    'QUERY_EXTRACT_TIMEFRAME_START',
+    'QUERY_EXTRACT_TIMEFRAME_END',
+  ],
+};
 
 export function ForecastTargetsEditor({
   lineId,
@@ -134,7 +147,7 @@ export function ForecastTargetsEditor({
                     value={target.formula ?? ''}
                     onChange={formula => updateTarget(target.id, { formula })}
                     variables={resolvedTargets?.[target.id]?.formulaVariables}
-                    ruleFields={false}
+                    functionScope={TARGET_FUNCTION_SCOPE}
                   />
                 </View>
               </>
@@ -243,7 +256,7 @@ function FormulaHint({
       </span>
     );
   }
-  if (!error) {
+  if (!error || error.type === 'loading') {
     return null;
   }
   return (

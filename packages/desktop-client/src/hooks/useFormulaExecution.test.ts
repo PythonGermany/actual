@@ -14,6 +14,7 @@ import { TestProviders } from '#mocks';
 
 import {
   buildFilteredTransactionsQuery,
+  prefetchFormulaContext,
   useFormulaExecution,
 } from './useFormulaExecution';
 
@@ -300,6 +301,31 @@ describe('BALANCE_OF in query mode', () => {
 
     await waitFor(() => expect(result.current.result).toBe(0));
     expect(queryPayloads).toHaveLength(0);
+  });
+
+  it('fetches what several formulas ask for into one context', async () => {
+    const context = await prefetchFormulaContext({
+      items: [
+        {
+          formula: '=BALANCE_OF("Checking") + extra',
+          namedExpressions: { extra: 1 },
+        },
+        { formula: '=BALANCE_OF("acc2")' },
+        { formula: '=1+' },
+      ],
+      queries: {},
+      accounts: [
+        { id: 'acc1', name: 'Checking' },
+        { id: 'acc2', name: 'Savings' },
+      ],
+      locale: 'en-US',
+    });
+
+    expect(Object.fromEntries(context.balanceOfPrefetch)).toEqual({
+      Checking: 123.45,
+      acc2: 123.45,
+    });
+    expect(queryPayloads).toHaveLength(2);
   });
 });
 

@@ -57,7 +57,11 @@ import {
   getRuleFieldCompletions,
   sortFormulaCompletions,
 } from './formulaCatalog';
-import type { FormulaFunctionDef, FormulaMode } from './formulaCatalog';
+import type {
+  FormulaFunctionDef,
+  FormulaFunctionScope,
+  FormulaMode,
+} from './formulaCatalog';
 
 // Tooltip components using the same styles as Tooltip.tsx
 function FunctionTooltip({
@@ -601,9 +605,17 @@ export function excelFormulaAutocomplete(
   queries?: Record<string, unknown>,
   variables?: Record<string, number | string>,
   categoryBadges?: Record<string, string>,
-  ruleFields = true,
+  scope: FormulaFunctionScope = {},
 ): Extension {
-  const functionCompletions = getFunctionCompletions(mode);
+  const functionModes = scope.functionModes ?? mode;
+  const functionCompletions = getFunctionCompletions(
+    functionModes,
+    scope.excludedFunctions,
+  );
+  const ruleFieldCompletions =
+    mode === 'transaction' && !scope.functionModes
+      ? getRuleFieldCompletions()
+      : [];
   const queryCompletions =
     mode === 'query' ? getDynamicReportQueryCompletions(queries) : [];
   const variableCompletions = getNamedVariableCompletions(variables);
@@ -643,7 +655,7 @@ export function excelFormulaAutocomplete(
           context.state.doc.sliceString(0, context.pos),
         );
         const activeFunctionDefinition = activeFunctionContext
-          ? getFormulaFunctionByName(activeFunctionContext.name, mode)
+          ? getFormulaFunctionByName(activeFunctionContext.name, functionModes)
           : undefined;
         const activeFunctionSignatureCompletion =
           activeFunctionContext && activeFunctionDefinition
@@ -661,9 +673,7 @@ export function excelFormulaAutocomplete(
           ...budgetCategoryCompletions,
           ...queryCompletions,
           ...functionCompletions,
-          ...(mode === 'transaction' && ruleFields
-            ? getRuleFieldCompletions()
-            : []),
+          ...ruleFieldCompletions,
         ];
 
         const contextualSuggestions: Completion[] = activeFunctionContext
@@ -710,14 +720,16 @@ export function excelFormulaAutocomplete(
 // Hover tooltip for documentation
 export function excelFormulaHover(
   mode: FormulaMode,
-  ruleFields = true,
+  scope: FormulaFunctionScope = {},
 ): Extension {
   return hoverTooltip((view, pos) => {
     const word = view.state.wordAt(pos);
     if (!word) return null;
     const w = view.state.doc.sliceString(word.from, word.to);
     const upper = w.toUpperCase();
-    const funcDef = getFormulaFunctionByName(upper, mode);
+    const funcDef = scope.excludedFunctions?.includes(upper)
+      ? undefined
+      : getFormulaFunctionByName(upper, scope.functionModes ?? mode);
     if (funcDef) {
       return {
         pos: word.from,
@@ -746,7 +758,7 @@ export function excelFormulaHover(
     }
 
     // Transaction fields
-    if (mode === 'transaction' && ruleFields) {
+    if (mode === 'transaction' && !scope.functionModes) {
       const field = getRuleFieldCompletions().find(f => f.label === w);
       if (field) {
         return {
@@ -1185,18 +1197,12 @@ export function excelFormulaExtension(
   variables?: Record<string, number | string>,
   onBadgeClick?: (details: FormulaBadgeClick) => void,
   categoryBadges?: Record<string, string>,
-  ruleFields = true,
+  scope?: FormulaFunctionScope,
 ): Extension[] {
   return [
     excelFormulaLanguage,
-    excelFormulaAutocomplete(
-      mode,
-      queries,
-      variables,
-      categoryBadges,
-      ruleFields,
-    ),
-    excelFormulaHover(mode, ruleFields),
+    excelFormulaAutocomplete(mode, queries, variables, categoryBadges, scope),
+    excelFormulaHover(mode, scope),
     formulaBadgeExtension(
       mode,
       queries,

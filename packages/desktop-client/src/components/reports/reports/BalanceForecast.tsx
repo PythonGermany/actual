@@ -11,6 +11,7 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
+import { getForecastRange } from '@actual-app/core/shared/forecast-contributors';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type {
   BalanceForecastWidget,
@@ -70,6 +71,10 @@ import { ForecastSeriesEditor } from './ForecastSeriesEditor';
 import { getForecastSeriesStyle } from './ForecastSeriesKey';
 import { ForecastSeriesSummary } from './ForecastSeriesSummary';
 import { ForecastSeriesTooltip } from './ForecastSeriesTooltip';
+import {
+  renderForecastTargetMarkers,
+  renderForecastTargetPaths,
+} from './forecastTargetMarks';
 
 export function BalanceForecast() {
   const params = useParams();
@@ -385,7 +390,10 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
   const visibleChartData = activeSeries ? comparison.chartData : chartData;
   const formatYTick = (value: number) =>
     getCustomTick(format(value, 'financial-no-decimals'), privacyMode);
-  const yAxisLeftPadding = computePadding(comparison.balances, formatYTick);
+  const yAxisLeftPadding = computePadding(
+    [...comparison.balances, ...comparison.targetBalances],
+    formatYTick,
+  );
   const isUpdatingForecast = isFetching && isPlaceholderData;
 
   const scheduledOccurrenceCount = countForecastScheduledOccurrences({
@@ -569,7 +577,20 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
         }}
       >
         {activeSeries && isEditingSeries && (
-          <ForecastSeriesEditor series={activeSeries} onChange={setSeries} />
+          <ForecastSeriesEditor
+            series={activeSeries}
+            endingBalances={Object.fromEntries(
+              comparison.lines.map(line => [
+                line.id,
+                line.endingPoint?.balance,
+              ]),
+            )}
+            resolvedTargets={Object.fromEntries(
+              comparison.lines.map(line => [line.id, line.resolvedTargets]),
+            )}
+            rangeEnd={getForecastRange(start, end, granularity).endDate}
+            onChange={setSeries}
+          />
         )}
         {startsToday && (
           <Text style={{ color: theme.pageTextLight, paddingTop: 12 }}>
@@ -778,6 +799,8 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
                       {hasNegativeBalance && (
                         <ReferenceLine y={0} stroke={theme.pageTextSubdued} />
                       )}
+                      {activeSeries &&
+                        renderForecastTargetPaths(comparison.lines)}
                       {activeSeries ? (
                         comparison.lines.map((line, index) => (
                           <Line
@@ -804,6 +827,8 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
                           opacity={isUpdatingForecast ? 0.45 : 1}
                         />
                       )}
+                      {activeSeries &&
+                        renderForecastTargetMarkers(comparison.lines)}
                     </LineChart>
                   </ResponsiveContainer>
                 )}
@@ -816,10 +841,21 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
                 }}
               >
                 {activeSeries ? (
-                  <Trans>
-                    Each line includes its own matching transactions and
-                    upcoming schedules. Lines are not added together.
-                  </Trans>
+                  <>
+                    <Trans>
+                      Each line includes its own matching transactions and
+                      upcoming schedules. Lines are not added together.
+                    </Trans>
+                    {activeSeries.some(line => line.targets?.length) && (
+                      <>
+                        {' '}
+                        <Trans>
+                          Grey dashed lines run straight from today's balance to
+                          each target.
+                        </Trans>
+                      </>
+                    )}
+                  </>
                 ) : isTrackingBudgetForecast ? (
                   <Trans>
                     Tracking budget forecast uses on-budget balance plus monthly

@@ -7,6 +7,11 @@ import {
   buildBalanceForecastChartData,
   getLowestChartDataPoint,
 } from './balanceForecastChartData';
+import {
+  buildForecastTargetPath,
+  getNextForecastTarget,
+  resolveLineTargets,
+} from './balanceForecastTargets';
 
 export const MAX_FORECAST_SERIES = 4;
 
@@ -16,23 +21,47 @@ export function buildForecastSeriesChart({
   start,
   end,
   granularity,
+  today,
 }: {
   forecasts: Array<{ id: string; forecast: ForecastResult }> | undefined;
   series?: ForecastSeries[];
   start: string;
   end: string;
   granularity: 'Daily' | 'Monthly';
+  today?: string;
 }) {
   const lines = (forecasts ?? []).map(({ id, forecast }, index) => {
     const options = { forecastData: forecast, start, end, granularity };
     const points = buildBalanceForecastChartData(options);
+    const line = series?.find(item => item.id === id);
+    const dataKey = index === 0 ? 'balance' : `series${index}`;
+    const targetOptions = {
+      forecast,
+      targets: line?.targets,
+      start,
+      end,
+      granularity,
+      today,
+    };
+    const targetPath = buildForecastTargetPath(targetOptions);
     return {
       id,
-      name: series?.find(line => line.id === id)?.name ?? '',
-      dataKey: index === 0 ? 'balance' : `series${index}`,
+      name: line?.name ?? '',
+      dataKey,
       points,
       endingPoint: points.at(-1),
       lowestPoint: getLowestChartDataPoint(points),
+      targetDataKey: `${dataKey}Target`,
+      targetPoints: targetPath.points,
+      targetVertices: targetPath.vertices,
+      nextTarget: getNextForecastTarget(targetOptions),
+      /** Balance each target asks for, keyed by target ID. */
+      resolvedTargets: Object.fromEntries(
+        resolveLineTargets(targetOptions).targets.map(target => [
+          target.targetId,
+          target.amount,
+        ]),
+      ),
     };
   });
 
@@ -48,6 +77,11 @@ export function buildForecastSeriesChart({
       row[line.dataKey] = point.balance;
       pointsByDate.set(point.date, row);
     }
+    for (const [date, value] of line.targetPoints) {
+      const row = pointsByDate.get(date) ?? { date };
+      row[line.targetDataKey] = value;
+      pointsByDate.set(date, row);
+    }
   }
 
   return {
@@ -56,6 +90,7 @@ export function buildForecastSeriesChart({
       a.date.localeCompare(b.date),
     ),
     balances: lines.flatMap(line => line.points.map(point => point.balance)),
+    targetBalances: lines.flatMap(line => [...line.targetPoints.values()]),
   };
 }
 

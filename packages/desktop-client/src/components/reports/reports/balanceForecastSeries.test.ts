@@ -165,7 +165,14 @@ describe('buildForecastSeriesChart', () => {
     ]);
     expect(result.targetBalances).toEqual([12000, 14000, 16000]);
     expect(result.lines.map(line => line.resolvedTargets)).toEqual([
-      { goal: 16000 },
+      {
+        goal: {
+          targetId: 'goal',
+          date: '2026-10-04',
+          amount: 16000,
+          usesMinimum: false,
+        },
+      },
       {},
     ]);
   });

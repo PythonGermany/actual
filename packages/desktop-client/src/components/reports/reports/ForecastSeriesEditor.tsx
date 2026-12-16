@@ -15,12 +15,22 @@ import { useAccounts } from '#hooks/useAccounts';
 
 import { MAX_FORECAST_SERIES } from './balanceForecastSeries';
 import { ForecastSeriesKey } from './ForecastSeriesKey';
+import { ForecastTargetsEditor } from './ForecastTargetsEditor';
 
 export function ForecastSeriesEditor({
   series,
+  endingBalances,
+  resolvedTargets,
+  rangeEnd,
   onChange,
 }: {
   series: ForecastSeries[];
+  /** Each line's forecast at the end of the range, keyed by line ID. */
+  endingBalances?: Record<string, number | undefined>;
+  /** Each line's resolved target balances, keyed by line ID, then target ID. */
+  resolvedTargets?: Record<string, Record<string, number | undefined>>;
+  /** Last day of the forecast range. */
+  rangeEnd: string;
   onChange: (series: ForecastSeries[]) => void;
 }) {
   const { t } = useTranslation();
@@ -159,6 +169,14 @@ export function ForecastSeriesEditor({
               <Trans>No transaction filters</Trans>
             </span>
           )}
+          <ForecastTargetsEditor
+            lineId={line.id}
+            targets={line.targets}
+            resolvedTargets={resolvedTargets?.[line.id]}
+            endingBalance={endingBalances?.[line.id]}
+            rangeEnd={rangeEnd}
+            onChange={targets => updateLine(line.id, { targets })}
+          />
         </View>
       ))}
       <View

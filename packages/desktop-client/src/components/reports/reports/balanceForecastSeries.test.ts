@@ -124,4 +124,49 @@ describe('buildForecastSeriesChart', () => {
     expect(result.chartData).toEqual([{ date: '2026-10', series1: 10000 }]);
     expect(result.balances).toEqual([10000]);
   });
+
+  it("adds each line's target path next to its balance", () => {
+    const result = buildForecastSeriesChart({
+      series: [
+        { ...series[0], targets: [{ id: 'goal', amount: 16000 }] },
+        series[1],
+      ],
+      start: '2026-10-02',
+      end: '2026-10-04',
+      granularity: 'Daily',
+      today: '2026-10-02',
+      forecasts: [
+        { id: 'checking', forecast: forecast([['2026-10-01', 12000]]) },
+        { id: 'card', forecast: forecast([['2026-10-01', -3000]]) },
+      ],
+    });
+    expect(result.chartData).toEqual([
+      {
+        date: '2026-10-02',
+        balance: 12000,
+        balanceTarget: 12000,
+        series1: -3000,
+      },
+      {
+        date: '2026-10-03',
+        balance: 12000,
+        balanceTarget: 14000,
+        series1: -3000,
+      },
+      {
+        date: '2026-10-04',
+        balance: 12000,
+        balanceTarget: 16000,
+        series1: -3000,
+      },
+    ]);
+    expect(result.lines[0].targetVertices.map(vertex => vertex.key)).toEqual([
+      '2026-10-04',
+    ]);
+    expect(result.targetBalances).toEqual([12000, 14000, 16000]);
+    expect(result.lines.map(line => line.resolvedTargets)).toEqual([
+      { goal: 16000 },
+      {},
+    ]);
+  });
 });

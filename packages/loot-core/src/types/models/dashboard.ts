@@ -531,6 +531,10 @@ export type GermanCapitalTaxWidget = AbstractWidget<
       investedCategory?: string;
       etfInvestedCategory?: string;
       stockInvestedCategory?: string;
+      /** Appended to the "[shares]x #[ISIN]" note; ETFs and stocks without their own use the default. */
+      investedNote?: string;
+      etfInvestedNote?: string;
+      stockInvestedNote?: string;
       gainCategory?: string;
       gainPayee?: string;
       gainNote?: string;

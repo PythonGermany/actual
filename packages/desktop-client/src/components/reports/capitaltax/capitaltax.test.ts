@@ -33,6 +33,7 @@ import {
   expectedSaleTax,
   freibetragAfterSale,
   investedCategoryFor,
+  investedNoteFor,
   planSale,
   saleNote,
 } from './capitaltax-sell';
@@ -912,6 +913,38 @@ describe('selling', () => {
     }
   });
 
+  it('appends the additional note after at least one space', () => {
+    expect(saleNote(12, 'IE00EXAMPLE1', 'Verkauf')).toBe(
+      '12x #IE00EXAMPLE1 Verkauf',
+    );
+    expect(saleNote(12, 'IE00EXAMPLE1', '  Verkauf')).toBe(
+      '12x #IE00EXAMPLE1  Verkauf',
+    );
+    expect(saleNote(12, 'IE00EXAMPLE1', ' ')).toBe('12x #IE00EXAMPLE1');
+    expect(saleNote(12, 'IE00EXAMPLE1', undefined)).toBe('12x #IE00EXAMPLE1');
+    // The trade pattern still reads the sale back.
+    const groups = DEFAULT_NOTE_PATTERNS.trade.exec(
+      saleNote(2.5, 'IE00EXAMPLE1', '#sale Verkauf'),
+    )?.groups;
+    expect(groups?.isin).toBe('IE00EXAMPLE1');
+    expect(parseNum(groups?.qty ?? '')).toBe(2.5);
+  });
+
+  it('picks the additional note of ETFs and stocks, else the default', () => {
+    const sell = {
+      investedNote: 'default',
+      etfInvestedNote: 'etf',
+      stockInvestedNote: 'stock',
+    };
+    expect(investedNoteFor(sell, 'stock')).toBe('stock');
+    expect(investedNoteFor(sell, 'accumulating')).toBe('etf');
+    expect(investedNoteFor(sell, 'distributing')).toBe('etf');
+    const defaultOnly = { investedNote: 'default' };
+    expect(investedNoteFor(defaultOnly, 'stock')).toBe('default');
+    expect(investedNoteFor(defaultOnly, 'distributing')).toBe('default');
+    expect(investedNoteFor({}, 'stock')).toBeUndefined();
+  });
+
   it('builds a split whose transfer part pays the depot', () => {
     const result = planSale({ lots, qty: 12, saleValue: 1800, fee: 5.9 });
     if (!('plan' in result)) {
@@ -1035,6 +1068,19 @@ describe('selling', () => {
     expect(invested).toMatchObject({
       payee: 'depot-payee',
       category: 'stocks',
+      notes: '12x #FR00EXAMPLE3',
     });
+
+    const [, withNote] = buildSaleTransactions({
+      plan: result.plan,
+      isin: 'FR00EXAMPLE3',
+      positionType: 'stock',
+      qty: 12,
+      date: '2026-11-06',
+      payoutAccount: 'cash',
+      depotPayee: 'depot-payee',
+      sell: { ...sell, investedNote: 'Verkauf', stockInvestedNote: 'Aktie' },
+    });
+    expect(withNote.notes).toBe('12x #FR00EXAMPLE3 Aktie');
   });
 });

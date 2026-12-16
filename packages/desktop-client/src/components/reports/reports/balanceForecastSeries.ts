@@ -55,11 +55,11 @@ export function buildForecastSeriesChart({
       targetPoints: targetPath.points,
       targetVertices: targetPath.vertices,
       nextTarget: getNextForecastTarget(targetOptions),
-      /** Balance each target asks for, keyed by target ID. */
+      /** What each target asks for, keyed by target ID. */
       resolvedTargets: Object.fromEntries(
         resolveLineTargets(targetOptions).targets.map(target => [
           target.targetId,
-          target.amount,
+          target,
         ]),
       ),
     };

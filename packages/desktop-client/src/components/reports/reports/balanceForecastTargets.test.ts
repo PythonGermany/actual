@@ -186,6 +186,57 @@ describe('resolveLineTargets', () => {
     ]);
   });
 
+  describe('with a minimum of the previous target', () => {
+    function atLeast(amount: number, date?: string): ForecastTarget {
+      return {
+        ...target(amount, date, 'previous-balance'),
+        atLeastPreviousTarget: true,
+      };
+    }
+
+    function resolve(targets: ForecastTarget[]) {
+      return resolveLineTargets({
+        forecast: data,
+        targets,
+        start: '2026-10-01',
+        end: '2026-10-31',
+        granularity: 'Daily',
+        today: '2026-10-03',
+      }).targets.map(({ amount, usesMinimum }) => ({ amount, usesMinimum }));
+    }
+
+    it('uses the previous target when the balance there falls short', () => {
+      expect(
+        resolve([target(2000, '2026-10-06'), atLeast(100, '2026-10-20')]),
+      ).toEqual([
+        { amount: 2000, usesMinimum: false },
+        { amount: 2100, usesMinimum: true },
+      ]);
+    });
+
+    it('uses the balance when it beats the previous target', () => {
+      expect(
+        resolve([target(1200, '2026-10-06'), atLeast(100, '2026-10-20')]),
+      ).toEqual([
+        { amount: 1200, usesMinimum: false },
+        { amount: 1700, usesMinimum: false },
+      ]);
+    });
+
+    it('needs the previous target to be known, except for the first target', () => {
+      expect(
+        resolve([
+          target(800, '2026-09-15'),
+          target(100, '2026-10-10', 'previous-balance'),
+          atLeast(100, '2026-10-20'),
+        ]).map(resolved => resolved.amount),
+      ).toEqual([800, undefined, undefined]);
+      expect(resolve([atLeast(200)])).toEqual([
+        { amount: 1200, usesMinimum: false },
+      ]);
+    });
+  });
+
   it('cannot resolve a base outside the forecast range', () => {
     expect(
       amounts([

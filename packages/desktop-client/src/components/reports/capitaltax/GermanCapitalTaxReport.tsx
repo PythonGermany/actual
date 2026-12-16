@@ -102,6 +102,7 @@ export function GermanCapitalTaxReport({
       taxRate: widget?.meta?.taxRate ?? DEFAULT_TAX_RATE,
       basiszinsOverride: yearly.basiszinsOverride,
       tradePattern: widget?.meta?.tradePattern,
+      ignorePattern: widget?.meta?.ignorePattern,
       priceLookupUrl: widget?.meta?.priceLookupUrl,
       stockPriceLookupUrl: widget?.meta?.stockPriceLookupUrl,
       livePrices: widget?.meta?.livePrices,
@@ -200,6 +201,7 @@ export function GermanCapitalTaxReport({
             accounts: config.accounts,
             taxRate: config.taxRate,
             tradePattern: config.tradePattern,
+            ignorePattern: config.ignorePattern,
             priceLookupUrl: config.priceLookupUrl,
             stockPriceLookupUrl: config.stockPriceLookupUrl,
             livePrices: config.livePrices,
@@ -274,7 +276,10 @@ export function GermanCapitalTaxReport({
     allAccounts.find(a => a.id === id)?.name ?? id;
   const usesDefaultPatterns = !config.tradePattern;
   // The positions only render once the pattern compiled, so the fallback is never used.
-  const compiledPatterns = compileNotePatterns({ trade: config.tradePattern });
+  const compiledPatterns = compileNotePatterns({
+    trade: config.tradePattern,
+    ignore: config.ignorePattern,
+  });
   const tradePatterns =
     'patterns' in compiledPatterns
       ? compiledPatterns.patterns

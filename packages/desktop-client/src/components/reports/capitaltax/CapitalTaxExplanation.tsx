@@ -175,7 +175,8 @@ export function CapitalTaxExplanation({
           a negative one a sale. Each buy opens a lot whose buy price is the
           amount divided by the shares. A sale always uses up the oldest shares
           first (FIFO), as German tax law requires, and every depot is counted
-          on its own.
+          on its own. Other depot transactions are skipped with a warning,
+          unless their note matches the optional ignore pattern.
         </Trans>
       </Paragraph>
 

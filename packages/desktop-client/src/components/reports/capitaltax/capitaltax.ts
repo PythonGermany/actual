@@ -122,10 +122,12 @@ export type MaxResult = { qty: number; exhaustedAll: boolean };
 /** Depot trade note, e.g. "10x #IE00EXAMPLE1". Needs the named groups qty and isin. */
 export const DEFAULT_TRADE_PATTERN = '^(?<qty>[\\d.,]+)x #(?<isin>\\w{12})\\b';
 
-export type NotePatterns = { trade: RegExp };
+/** trade recognises trades; depot notes matching ignore but not trade are skipped without a warning. */
+export type NotePatterns = { trade: RegExp; ignore: RegExp | null };
 
 export const DEFAULT_NOTE_PATTERNS: NotePatterns = {
   trade: new RegExp(DEFAULT_TRADE_PATTERN, 'i'),
+  ignore: null,
 };
 
 /**
@@ -251,11 +253,12 @@ function compilePattern(
 }
 
 /**
- * Compiles the configured note pattern; an empty or missing one falls back to
- * the default.
+ * Compiles the configured note patterns; an empty or missing trade pattern
+ * falls back to the default, an empty ignore pattern ignores nothing.
  */
 export function compileNotePatterns(config: {
   trade?: string;
+  ignore?: string;
 }): { patterns: NotePatterns } | { error: string } {
   const trade = config.trade?.trim()
     ? compilePattern(config.trade.trim(), ['qty', 'isin'])
@@ -263,7 +266,15 @@ export function compileNotePatterns(config: {
   if (!(trade instanceof RegExp)) {
     return { error: trade.error };
   }
-  return { patterns: { trade } };
+  const ignoreSource = config.ignore?.trim();
+  if (!ignoreSource) {
+    return { patterns: { trade, ignore: null } };
+  }
+  const ignore = compilePattern(ignoreSource, []);
+  if (!(ignore instanceof RegExp)) {
+    return { error: ignore.error };
+  }
+  return { patterns: { trade, ignore } };
 }
 
 /** User-entered Basiszins per tax year; takes precedence over the built-in table. */
@@ -446,7 +457,7 @@ export function buildState(
     if (row.account !== depotAccount) {
       return;
     }
-    const trade = parseTrade(state, i, row, patterns.trade);
+    const trade = parseTrade(state, i, row, patterns);
     if (trade) {
       trades.push(trade);
     }
@@ -482,21 +493,28 @@ function bookedToActual(booked: BookedVap): ActualVap[] {
   return out;
 }
 
-/** Turns a depot row matching the trade pattern into a trade (positive amount = buy), or warns. */
+/**
+ * Turns a depot row matching the trade pattern into a trade (positive amount =
+ * buy), or warns. Rows matching only the ignore pattern are skipped silently.
+ */
 function parseTrade(
   state: CapitalTaxState,
   idx: number,
   row: TxnRow,
-  tradePattern: RegExp,
+  patterns: NotePatterns,
 ): Trade | null {
   const where = `${row.date} ("${row.notes}")`;
+  const groups = patterns.trade.exec(row.notes)?.groups;
+  const isTrade = Boolean(groups?.qty && groups.isin);
+  if (!isTrade && patterns.ignore?.test(row.notes)) {
+    return null;
+  }
   if (row.isSplitChild) {
     state.warnings.push(
       `${where}: split transaction on the depot — depot transfers must not be split; skipped`,
     );
     return null;
   }
-  const groups = tradePattern.exec(row.notes)?.groups;
   if (!groups?.qty || !groups.isin) {
     state.warnings.push(
       `${where}: depot note does not match the trade note pattern; skipped`,

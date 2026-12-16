@@ -6,6 +6,7 @@ import { Block } from '@actual-app/components/block';
 import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import { getForecastRange } from '@actual-app/core/shared/forecast-contributors';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type {
   AccountEntity,
@@ -46,6 +47,7 @@ import {
   renderForecastTargetMarkers,
   renderForecastTargetPaths,
 } from './forecastTargetMarks';
+import { useForecastTargetFormulaQuery } from './useForecastTargetFormulaQuery';
 
 type BalanceForecastCardProps = {
   widgetId: string;
@@ -134,6 +136,10 @@ export function BalanceForecastCard({
     end: chartRange.end,
     granularity,
   });
+  const formulaQuery = useForecastTargetFormulaQuery(
+    series,
+    getForecastRange(chartRange.start, chartRange.end, granularity).endDate,
+  );
   const comparison = buildForecastSeriesChart({
     forecasts,
     series: series?.map((line, index) => ({
@@ -143,6 +149,7 @@ export function BalanceForecastCard({
     start: chartRange.start,
     end: chartRange.end,
     granularity,
+    formulaQuery,
   });
   const visibleChartData = series ? comparison.chartData : chartData;
   const endingPoint = chartData.at(-1);

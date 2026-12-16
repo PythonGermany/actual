@@ -10,7 +10,10 @@ import {
   evaluateForecastTargetFormula,
   getForecastTargetFormulaVariables,
 } from './forecastTargetFormula';
-import type { ForecastTargetFormulaError } from './forecastTargetFormula';
+import type {
+  ForecastTargetFormulaError,
+  ForecastTargetFormulaQuery,
+} from './forecastTargetFormula';
 
 type Granularity = 'Daily' | 'Monthly';
 
@@ -70,11 +73,13 @@ export function resolveForecastTargets(
     startBalance,
     balanceOn,
     today = monthUtils.currentDay(),
+    formulaQuery,
   }: {
     rangeEnd: string;
     startBalance: number | undefined;
     balanceOn: (date: string) => number | undefined;
     today?: string;
+    formulaQuery?: ForecastTargetFormulaQuery;
   },
 ) {
   const sorted = (targets ?? [])
@@ -95,7 +100,11 @@ export function resolveForecastTargets(
     const result =
       target.formula === undefined
         ? { amount: target.amount, error: undefined }
-        : evaluateForecastTargetFormula(target.formula, formulaInputs);
+        : evaluateForecastTargetFormula(
+            target.formula,
+            formulaInputs,
+            formulaQuery,
+          );
     resolved.push({
       targetId: target.id,
       date,
@@ -114,6 +123,8 @@ type LineTargetsOptions = {
   end: string;
   granularity: Granularity;
   today?: string;
+  /** Data for query functions in target formulas, fetched beforehand. */
+  formulaQuery?: ForecastTargetFormulaQuery;
 };
 
 /**
@@ -127,6 +138,7 @@ export function resolveLineTargets({
   end,
   granularity,
   today = monthUtils.currentDay(),
+  formulaQuery,
 }: LineTargetsOptions) {
   const { startDate, endDate } = getForecastRange(start, end, granularity);
   const anchorDate = today > startDate ? today : startDate;
@@ -141,6 +153,7 @@ export function resolveLineTargets({
       startBalance: anchorBalance,
       balanceOn: date => getForecastBalanceInRange(forecast, date),
       today,
+      formulaQuery,
     }),
   };
 }

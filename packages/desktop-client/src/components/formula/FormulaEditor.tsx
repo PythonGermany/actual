@@ -23,6 +23,7 @@ import type {
   MonthYearFormat,
 } from './codeMirror-excelLanguage';
 import { budgetQueryDimensions } from './formulaCatalog';
+import type { FormulaFunctionScope } from './formulaCatalog';
 
 type FormulaMode = 'transaction' | 'query';
 
@@ -37,8 +38,8 @@ type FormulaEditorProps = {
   categoryBadges?: Record<string, string>;
   singleLine?: boolean;
   showLineNumbers?: boolean;
-  /** Suggest transaction fields in transaction mode; off outside rules. */
-  ruleFields?: boolean;
+  /** Functions to offer instead of the mode's; pass a stable object. */
+  functionScope?: FormulaFunctionScope;
 };
 
 type BadgePickerState = {
@@ -73,7 +74,7 @@ export function FormulaEditor({
   categoryBadges,
   singleLine = false,
   showLineNumbers = true,
-  ruleFields = true,
+  functionScope,
 }: FormulaEditorProps) {
   const [activeTheme] = useTheme();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
@@ -308,7 +309,7 @@ export function FormulaEditor({
         variables,
         openBadgePicker,
         categoryBadges,
-        ruleFields,
+        functionScope,
       ),
       EditorView.lineWrapping,
       EditorView.editable.of(!disabled),
@@ -324,7 +325,7 @@ export function FormulaEditor({
       variables,
       categoryBadges,
       openBadgePicker,
-      ruleFields,
+      functionScope,
     ],
   );
 

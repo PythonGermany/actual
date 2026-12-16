@@ -5,6 +5,15 @@ import { getPortfolioFormulaFunctions } from '#components/reports/reports/portfo
 
 export type FormulaMode = 'query' | 'transaction';
 
+/**
+ * Which functions an editor offers, when not the ones of its mode. Setting
+ * `functionModes` also leaves out the transaction fields of rules.
+ */
+export type FormulaFunctionScope = {
+  functionModes?: FormulaMode[];
+  excludedFunctions?: string[];
+};
+
 export type FormulaFunctionCategory =
   | 'math'
   | 'logical'
@@ -1290,13 +1299,18 @@ export function getFormulaFunctionsForMode(
 
 export function getFormulaFunctionByName(
   name: string,
-  mode?: FormulaMode,
+  mode?: FormulaMode | FormulaMode[],
 ): FormulaFunctionDef | undefined {
   const upperName = name.toUpperCase();
   const func = getFormulaFunctionCatalog()[upperName];
-
-  if (!func || (mode && !func.modes.includes(mode))) {
+  if (!func) {
     return undefined;
+  }
+  if (mode !== undefined) {
+    const modes = Array.isArray(mode) ? mode : [mode];
+    if (!modes.some(item => func.modes.includes(item))) {
+      return undefined;
+    }
   }
 
   return func;
@@ -1308,25 +1322,33 @@ export function getFormulaCategoryForName(
   return getFormulaFunctionCategoryByName()[name.toUpperCase()];
 }
 
-export function getFunctionCompletions(mode: FormulaMode): Completion[] {
+export function getFunctionCompletions(
+  mode: FormulaMode | FormulaMode[],
+  excludedFunctions: readonly string[] = [],
+): Completion[] {
   const categoryConfig = getFormulaFunctionCategoryConfig();
+  const functions: Record<string, FormulaFunctionDef> = {};
+  for (const item of Array.isArray(mode) ? mode : [mode]) {
+    Object.assign(functions, getFormulaFunctionsForMode(item));
+  }
+  for (const name of excludedFunctions) {
+    delete functions[name];
+  }
 
-  return Object.entries(getFormulaFunctionsForMode(mode)).map(
-    ([name, func]) => ({
-      label: name,
-      type: 'function',
-      section: categoryConfig[func.category].section,
-      info: [
-        func.description,
-        '',
-        `${t('Parameters:')} ${func.parameters.map(p => p.name).join(', ')}`,
-        '',
-        func.parameters.map(p => `- ${p.name}: ${p.description}`).join('\n'),
-      ].join('\n'),
-      apply: `${name}()`,
-      boost: 10,
-    }),
-  );
+  return Object.entries(functions).map(([name, func]) => ({
+    label: name,
+    type: 'function',
+    section: categoryConfig[func.category].section,
+    info: [
+      func.description,
+      '',
+      `${t('Parameters:')} ${func.parameters.map(p => p.name).join(', ')}`,
+      '',
+      func.parameters.map(p => `- ${p.name}: ${p.description}`).join('\n'),
+    ].join('\n'),
+    apply: `${name}()`,
+    boost: 10,
+  }));
 }
 
 export function getRuleFieldCompletions(): Completion[] {

@@ -185,48 +185,14 @@ export function useFormulaExecution(
       setError(null);
 
       try {
-        const browserLocale =
-          typeof navigator === 'undefined' ? undefined : navigator.language;
-        const formulaLocale = language || browserLocale || locale || 'en-US';
-
-        try {
-          setCachedUserPreferences(
-            await send('formula-load-user-preferences', {
-              selectedLocale: language,
-              browserLocale,
-            }),
-          );
-        } catch (err) {
-          console.error('Error loading formula preferences:', err);
-        }
-
-        const formulaQueryContext = createFormulaQueryContext();
-
-        evaluateFormulaWithContext({
-          formula,
-          formulaQueryContext,
+        const formulaLocale = getFormulaLocale(language, locale);
+        const formulaQueryContext = await prefetchFormulaContext({
+          items: [{ formula, namedExpressions: currentNamedExpressions }],
+          queries: currentQueries,
+          accounts: currentAccounts ?? [],
           locale: formulaLocale,
-          namedExpressions: currentNamedExpressions,
-          throwOnCellError: false,
+          language,
         });
-
-        await prefetchFormulaQueries(formulaQueryContext, currentQueries);
-        await prefetchAccountBalances(
-          formulaQueryContext,
-          currentAccounts ?? [],
-        );
-        await prefetchPortfolioValues(formulaQueryContext);
-
-        formulaQueryContext.budgetQueryRequests.clear();
-        evaluateFormulaWithContext({
-          formula,
-          formulaQueryContext,
-          locale: formulaLocale,
-          namedExpressions: currentNamedExpressions,
-          throwOnCellError: false,
-        });
-
-        await prefetchBudgetQueries(formulaQueryContext);
 
         const cellValue = evaluateFormulaWithContext({
           formula,
@@ -267,6 +233,79 @@ export function useFormulaExecution(
   ]);
 
   return { result, isLoading, error };
+}
+
+/** The locale formulas use: the app language, else the browser's. */
+export function getFormulaLocale(language: unknown, locale: unknown): string {
+  const browserLocale =
+    typeof navigator === 'undefined' ? undefined : navigator.language;
+  const formulaLocale =
+    (typeof language === 'string' && language) || browserLocale || locale;
+  return typeof formulaLocale === 'string' && formulaLocale
+    ? formulaLocale
+    : 'en-US';
+}
+
+/**
+ * Fetches the data that query functions (`BALANCE_OF`, `BUDGET_QUERY`, …) in
+ * these formulas read, so a later synchronous evaluation with the returned
+ * context sees real values. The formulas run twice to record their requests.
+ */
+export async function prefetchFormulaContext({
+  items,
+  queries,
+  accounts,
+  locale,
+  language,
+}: {
+  items: Array<{
+    formula: string;
+    namedExpressions?: Record<string, number | string>;
+  }>;
+  queries: QueriesMap;
+  accounts: SimpleAccount[];
+  locale: string;
+  language?: string;
+}): Promise<Required<FormulaQueryContext>> {
+  try {
+    setCachedUserPreferences(
+      await send('formula-load-user-preferences', {
+        selectedLocale: language,
+        browserLocale:
+          typeof navigator === 'undefined' ? undefined : navigator.language,
+      }),
+    );
+  } catch (err) {
+    console.error('Error loading formula preferences:', err);
+  }
+
+  const formulaQueryContext = createFormulaQueryContext();
+  const evaluateAll = () => {
+    for (const { formula, namedExpressions } of items) {
+      try {
+        evaluateFormulaWithContext({
+          formula,
+          formulaQueryContext,
+          locale,
+          namedExpressions,
+          throwOnCellError: false,
+        });
+      } catch {
+        // A broken formula requests nothing; its final evaluation reports it.
+      }
+    }
+  };
+
+  evaluateAll();
+  await prefetchFormulaQueries(formulaQueryContext, queries);
+  await prefetchAccountBalances(formulaQueryContext, accounts);
+  await prefetchPortfolioValues(formulaQueryContext);
+
+  formulaQueryContext.budgetQueryRequests.clear();
+  evaluateAll();
+  await prefetchBudgetQueries(formulaQueryContext);
+
+  return formulaQueryContext;
 }
 
 async function prefetchFormulaQueries(

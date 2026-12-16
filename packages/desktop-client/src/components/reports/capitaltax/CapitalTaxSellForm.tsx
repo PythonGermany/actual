@@ -30,6 +30,7 @@ import {
   buildSaleTransactions,
   expectedSaleTax,
   freibetragAfterSale,
+  investedNoteFor,
   planSale,
   saleNote,
 } from './capitaltax-sell';
@@ -110,7 +111,11 @@ export function CapitalTaxSellForm({
   });
 
   const depotPayee = payees.find(p => p.transfer_acct === position.depotId);
-  const note = saleNote(qty, position.isin);
+  const note = saleNote(
+    qty,
+    position.isin,
+    investedNoteFor(sell, position.type),
+  );
   const noteGroups = patterns.trade.exec(note)?.groups;
   const noteMatches =
     noteGroups?.isin?.toUpperCase() === position.isin &&

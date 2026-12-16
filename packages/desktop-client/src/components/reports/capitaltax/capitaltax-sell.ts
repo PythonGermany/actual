@@ -13,6 +13,10 @@ export type CapitalTaxSellConfig = {
   investedCategory?: string;
   etfInvestedCategory?: string;
   stockInvestedCategory?: string;
+  /** Appended to the "[shares]x #[ISIN]" note; ETFs and stocks without their own use the default. */
+  investedNote?: string;
+  etfInvestedNote?: string;
+  stockInvestedNote?: string;
   gainCategory?: string;
   gainPayee?: string;
   gainNote?: string;
@@ -182,9 +186,28 @@ export function investedCategoryFor(
   return own ?? sell.investedCategory;
 }
 
-/** The depot trade note for a sale, e.g. "12x #IE00EXAMPLE1". */
-export function saleNote(qty: number, isin: string): string {
-  return `${Number(qty.toFixed(4))}x #${isin}`;
+/**
+ * The additional note of the invested value part of a sale of the given type:
+ * the one for stocks or ETFs, else the default.
+ */
+export function investedNoteFor(
+  sell: CapitalTaxSellConfig,
+  type: PositionType,
+): string | undefined {
+  const own = type === 'stock' ? sell.stockInvestedNote : sell.etfInvestedNote;
+  return own ?? sell.investedNote;
+}
+
+/**
+ * The depot trade note for a sale, e.g. "12x #IE00EXAMPLE1", with the
+ * additional note appended after at least one space.
+ */
+export function saleNote(qty: number, isin: string, extra?: string): string {
+  const note = `${Number(qty.toFixed(4))}x #${isin}`;
+  if (!extra?.trim()) {
+    return note;
+  }
+  return /^\s/.test(extra) ? note + extra : `${note} ${extra}`;
 }
 
 /**
@@ -213,7 +236,7 @@ export function buildSaleTransactions({
   depotPayee: string;
   sell: CapitalTaxSellConfig;
 }): TransactionEntity[] {
-  const note = saleNote(qty, isin);
+  const note = saleNote(qty, isin, investedNoteFor(sell, positionType));
   const parent: TransactionEntity = {
     id: uuidv4(),
     is_parent: true,

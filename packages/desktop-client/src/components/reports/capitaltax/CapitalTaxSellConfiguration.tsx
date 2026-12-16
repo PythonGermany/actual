@@ -87,10 +87,20 @@ export function CapitalTaxSellConfiguration({
       onSelect={id => onSellChange({ [key]: id || undefined })}
     />
   );
-  const note = (label: string, key: 'gainNote' | 'taxNote' | 'feeNote') => (
+  const note = (
+    label: string,
+    key:
+      | 'investedNote'
+      | 'etfInvestedNote'
+      | 'stockInvestedNote'
+      | 'gainNote'
+      | 'taxNote'
+      | 'feeNote',
+    placeholder = t('No note'),
+  ) => (
     <Input
       defaultValue={sell[key] ?? ''}
-      placeholder={t('No note')}
+      placeholder={placeholder}
       aria-label={label}
       onUpdate={value => onSellChange({ [key]: value.trim() || undefined })}
       onEnter={value => onSellChange({ [key]: value.trim() || undefined })}
@@ -102,10 +112,22 @@ export function CapitalTaxSellConfiguration({
       {text}
     </Text>
   );
+  // The fixed trade note, followed by the configurable additional note.
+  const investedNote = (
+    label: string,
+    key: 'investedNote' | 'etfInvestedNote' | 'stockInvestedNote',
+    placeholder: string,
+  ) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ flexShrink: 0 }}>{readOnly(t('[shares]x #[ISIN]'))}</View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {note(label, key, placeholder)}
+      </View>
+    </View>
+  );
   // The invested value part's cells the widget fills in itself.
   const investedCells = {
     payee: readOnly(t('Depot transfer')),
-    note: readOnly(t('[shares]x #[ISIN]')),
     amount: readOnly(t('FIFO cost basis')),
   };
   // The split parts, in the order they are booked.
@@ -113,22 +135,32 @@ export function CapitalTaxSellConfiguration({
     {
       name: t('Invested value'),
       help: t(
-        'The transfer from the depot over the FIFO cost basis of the sold shares. Its category is only used when the depot is off budget and the payout account on budget. This is the default; ETFs and stocks can have their own category below.',
+        'The transfer from the depot over the FIFO cost basis of the sold shares. Its category is only used when the depot is off budget and the payout account on budget. Its note is always "[shares]x #[ISIN]", followed by the additional note if you enter one. This is the default; ETFs and stocks can have their own category and note below.',
       ),
       cells: {
         category: category(t('Invested value category'), 'investedCategory'),
+        note: investedNote(
+          t('Invested value note'),
+          'investedNote',
+          t('No additional note'),
+        ),
         ...investedCells,
       },
     },
     {
       name: t('Invested value (ETFs)'),
       help: t(
-        'The invested value of accumulating and distributing ETFs. Leave the category empty to use the default.',
+        'The invested value of accumulating and distributing ETFs. Leave the category or note empty to use the default.',
       ),
       cells: {
         category: category(
           t('ETF invested value category'),
           'etfInvestedCategory',
+          t('Same as default'),
+        ),
+        note: investedNote(
+          t('ETF invested value note'),
+          'etfInvestedNote',
           t('Same as default'),
         ),
         ...investedCells,
@@ -137,12 +169,17 @@ export function CapitalTaxSellConfiguration({
     {
       name: t('Invested value (stocks)'),
       help: t(
-        'The invested value of positions set to Stock. Leave the category empty to use the default.',
+        'The invested value of positions set to Stock. Leave the category or note empty to use the default.',
       ),
       cells: {
         category: category(
           t('Stock invested value category'),
           'stockInvestedCategory',
+          t('Same as default'),
+        ),
+        note: investedNote(
+          t('Stock invested value note'),
+          'stockInvestedNote',
           t('Same as default'),
         ),
         ...investedCells,

@@ -11,7 +11,7 @@ export const PORTFOLIO_GAIN_ID_PREFIX = 'portfolio-value-gain:';
 
 export const DEFAULT_PORTFOLIO_GAIN_TAG = '#generated';
 
-export const PORTFOLIO_GAIN_NOTE = 'Portfolio Value gain adjustment';
+export const PORTFOLIO_GAIN_NOTE = 'Portfolio value adjustment';
 
 /** The imported_id of a widget's gain adjustment rows. */
 export function portfolioGainImportedId(widgetId: string): string {
@@ -109,7 +109,7 @@ export function planGainAdjustments({
         plan.added.push({
           date,
           amount: needed,
-          notes: `${PORTFOLIO_GAIN_NOTE} ${tag}`,
+          notes: `${tag} ${PORTFOLIO_GAIN_NOTE}`,
         });
       } else if (keep.amount !== needed) {
         plan.updated.push({ id: keep.id, amount: needed });

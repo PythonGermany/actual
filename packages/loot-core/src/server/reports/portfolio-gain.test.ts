@@ -67,7 +67,7 @@ describe('portfolio-gain-sync', () => {
     ]);
     const generated = rows.filter(r => r.id !== 'manual');
     for (const row of generated) {
-      expect(row.notes).toBe('Portfolio Value gain adjustment #generated');
+      expect(row.notes).toBe('#generated Portfolio value adjustment');
       expect(row.imported_id).toBe('portfolio-value-gain:w1');
       expect(row.cleared).toBe(true);
     }

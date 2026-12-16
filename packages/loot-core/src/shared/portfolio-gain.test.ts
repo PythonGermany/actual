@@ -9,7 +9,7 @@ import {
 import type { GainChange, GainRow } from './portfolio-gain';
 
 const TAG = '#generated';
-const NOTE = 'Portfolio Value gain adjustment #generated';
+const NOTE = '#generated Portfolio value adjustment';
 
 function row(
   id: string,

@@ -10,11 +10,14 @@ import * as d from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
 import { FinancialText } from '#components/FinancialText';
+import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { DateSelect } from '#components/select/DateSelect';
 import { AmountInput } from '#components/util/AmountInput';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
+
+import type { ResolvedForecastTarget } from './balanceForecastTargets';
 
 type DueMode = 'end' | 'date';
 type BaseMode = 'absolute' | NonNullable<ForecastTarget['base']>;
@@ -29,8 +32,8 @@ export function ForecastTargetsEditor({
 }: {
   lineId: string;
   targets: ForecastTarget[] | undefined;
-  /** Balance each target asks for, keyed by target ID; undefined if unknown. */
-  resolvedTargets?: Record<string, number | undefined>;
+  /** What each target asks for, keyed by target ID. */
+  resolvedTargets?: Record<string, ResolvedForecastTarget | undefined>;
   /** The line's forecast at the end of the range, as a starting amount. */
   endingBalance: number | undefined;
   /** Last day of the forecast range, used when switching to a fixed date. */
@@ -60,12 +63,17 @@ export function ForecastTargetsEditor({
       // Keep the balance the target currently asks for.
       updateTarget(target.id, {
         base: undefined,
-        amount: resolvedTargets?.[target.id] ?? target.amount,
+        amount: resolvedTargets?.[target.id]?.amount ?? target.amount,
+        atLeastPreviousTarget: undefined,
       });
     } else {
       updateTarget(target.id, {
         base: mode,
         amount: target.base === undefined ? 0 : target.amount,
+        atLeastPreviousTarget:
+          mode === 'previous-balance'
+            ? target.atLeastPreviousTarget
+            : undefined,
       });
     }
   }
@@ -174,9 +182,26 @@ export function ForecastTargetsEditor({
                 onSelect={date => updateTarget(target.id, { date })}
               />
             )}
+            {target.base === 'previous-balance' &&
+              target.id !== firstTargetId && (
+                <LabeledCheckbox
+                  id={`forecast-target-minimum-${lineId}-${target.id}`}
+                  checked={target.atLeastPreviousTarget ?? false}
+                  onChange={event =>
+                    updateTarget(target.id, {
+                      atLeastPreviousTarget: event.target.checked || undefined,
+                    })
+                  }
+                  style={{ flex: 'none' }}
+                >
+                  <span style={{ marginLeft: 6 }}>
+                    <Trans>at least previous target +</Trans>
+                  </span>
+                </LabeledCheckbox>
+              )}
             {target.base !== undefined && (
               <ResolvedHint
-                amount={resolvedTargets?.[target.id]}
+                resolved={resolvedTargets?.[target.id]}
                 isFirst={target.id === firstTargetId}
               />
             )}
@@ -198,12 +223,13 @@ export function ForecastTargetsEditor({
 }
 
 function ResolvedHint({
-  amount,
+  resolved,
   isFirst,
 }: {
-  amount: number | undefined;
+  resolved: ResolvedForecastTarget | undefined;
   isFirst: boolean;
 }) {
+  const amount = resolved?.amount;
   if (amount === undefined) {
     return (
       <span style={{ color: theme.warningText }}>
@@ -220,6 +246,11 @@ function ResolvedHint({
       {isFirst ? (
         <Trans>
           = <ResolvedAmount amount={amount} /> from today's balance
+        </Trans>
+      ) : resolved?.usesMinimum ? (
+        <Trans>
+          = <ResolvedAmount amount={amount} /> (minimum, the balance there is
+          lower)
         </Trans>
       ) : (
         <Trans>

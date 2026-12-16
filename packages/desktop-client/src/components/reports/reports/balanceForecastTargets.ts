@@ -47,6 +47,8 @@ export type ResolvedForecastTarget = {
   date: string;
   /** Balance to reach; undefined when a relative target's base is unknown. */
   amount: number | undefined;
+  /** The minimum from the previous target was higher and applies. */
+  usesMinimum: boolean;
 };
 
 /**
@@ -81,11 +83,21 @@ export function resolveForecastTargets(
           : target.base === 'previous-target'
             ? previous.amount
             : balanceOn(previous.date);
-    resolved.push({
-      targetId: target.id,
-      date,
-      amount: base === undefined ? undefined : base + target.amount,
-    });
+    const hasMinimum =
+      target.base === 'previous-balance' &&
+      target.atLeastPreviousTarget === true &&
+      previous !== undefined;
+
+    let amount: number | undefined;
+    let usesMinimum = false;
+    if (base !== undefined && !hasMinimum) {
+      amount = base + target.amount;
+    } else if (base !== undefined && previous?.amount !== undefined) {
+      // Both bases must be known to tell which one is higher.
+      usesMinimum = previous.amount > base;
+      amount = Math.max(base, previous.amount) + target.amount;
+    }
+    resolved.push({ targetId: target.id, date, amount, usesMinimum });
   }
   return resolved;
 }

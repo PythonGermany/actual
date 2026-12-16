@@ -16,6 +16,7 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useAccounts } from '#hooks/useAccounts';
 
 import { MAX_FORECAST_SERIES } from './balanceForecastSeries';
+import type { ResolvedForecastTarget } from './balanceForecastTargets';
 import { applyFilterUpdate } from './forecastFilterUpdate';
 import type { ForecastFilterChange } from './forecastFilterUpdate';
 import { ForecastSeriesKey } from './ForecastSeriesKey';
@@ -42,7 +43,10 @@ export function ForecastSeriesEditor({
   /** Each line's forecast at the end of the range, keyed by line ID. */
   endingBalances?: Record<string, number | undefined>;
   /** Each line's resolved target balances, keyed by line ID, then target ID. */
-  resolvedTargets?: Record<string, Record<string, number | undefined>>;
+  resolvedTargets?: Record<
+    string,
+    Record<string, ResolvedForecastTarget | undefined>
+  >;
   /** Last day of the forecast range. */
   rangeEnd: string;
   onChange: (series: ForecastSeries[]) => void;

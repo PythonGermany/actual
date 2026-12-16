@@ -17,6 +17,10 @@ export type PortfolioValueMeta = {
   stockLookupUrl?: string;
   /** ETF or stock per ISIN; ETF when unset. */
   positionTypes?: Record<string, 'etf' | 'stock'>;
+  /** Off-budget account that gets one gain adjustment per day; none when unset. */
+  gainAccount?: string;
+  /** Tag on every gain adjustment; only tagged ones are changed. #generated when unset. */
+  gainTag?: string;
   /** Typed current price per ISIN; wins over fetched prices. */
   prices?: Record<string, number>;
   /** Current prices fetched from a JSON API through the sync server. */

@@ -4,11 +4,18 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { Input } from '@actual-app/components/input';
+import { Menu } from '@actual-app/components/menu';
 import { ModeButton } from '@actual-app/components/mode-button';
+import { Select } from '@actual-app/components/select';
+import type { SelectHeading } from '@actual-app/components/select';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
+import {
+  DEFAULT_PORTFOLIO_GAIN_TAG,
+  isValidPortfolioGainTag,
+} from '@actual-app/core/shared/portfolio-gain';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
@@ -39,9 +46,13 @@ export type PortfolioValueConfig = Pick<
   | 'stockLookupUrl'
   | 'livePrices'
   | 'history'
+  | 'gainAccount'
+  | 'gainTag'
 >;
 
-type ConfigurationTab = 'accounts' | 'pattern' | 'lookup';
+type ConfigurationTab = 'accounts' | 'pattern' | 'lookup' | 'gain';
+
+const NO_GAIN_ACCOUNT = '';
 
 type TestResult =
   | { state: 'running' }
@@ -73,6 +84,7 @@ export function PortfolioValueConfiguration({
     showAccounts ? 'accounts' : 'pattern',
   );
   const [patternError, setPatternError] = useState<string | null>(null);
+  const [tagError, setTagError] = useState(false);
   const [tests, setTests] = useState<
     Partial<Record<'live' | 'history', TestResult>>
   >({});
@@ -97,6 +109,43 @@ export function PortfolioValueConfiguration({
     setPatternError(null);
     onChange({ tradePattern: value.trim() || undefined });
   };
+
+  // An empty or invalid tag is never saved; the last valid one stays.
+  const saveTag = (value: string) => {
+    const tag = value.trim();
+    if (!isValidPortfolioGainTag(tag)) {
+      setTagError(true);
+      return;
+    }
+    setTagError(false);
+    onChange({ gainTag: tag === DEFAULT_PORTFOLIO_GAIN_TAG ? undefined : tag });
+  };
+
+  // Off-budget, open and not bank-linked; the depots first.
+  const depotIds = new Set(config.accounts ?? []);
+  const gainCandidates = accounts.filter(
+    a =>
+      !a.tombstone && !a.closed && a.offbudget === 1 && !a.account_sync_source,
+  );
+  const gainDepots = gainCandidates.filter(a => depotIds.has(a.id));
+  const gainOthers = gainCandidates.filter(a => !depotIds.has(a.id));
+  const gainOptions: Array<
+    readonly [string, string] | SelectHeading | typeof Menu.line
+  > = [
+    [NO_GAIN_ACCOUNT, t('None')],
+    ...(gainDepots.length > 0
+      ? [
+          [Menu.label, t('Depots')] satisfies SelectHeading,
+          ...gainDepots.map(a => [a.id, a.name] as const),
+        ]
+      : []),
+    ...(gainOthers.length > 0
+      ? [
+          [Menu.label, t('Other off-budget accounts')] satisfies SelectHeading,
+          ...gainOthers.map(a => [a.id, a.name] as const),
+        ]
+      : []),
+  ];
 
   const runTest = async (kind: 'live' | 'history') => {
     if (!sample) {
@@ -226,7 +275,79 @@ export function PortfolioValueConfiguration({
         >
           <Trans>Remote lookup</Trans>
         </ModeButton>
+        <ModeButton
+          selected={activeTab === 'gain'}
+          onSelect={() => setActiveTab('gain')}
+        >
+          <Trans>Gain account</Trans>
+        </ModeButton>
       </View>
+
+      {activeTab === 'gain' && (
+        <View style={{ gap: 15 }}>
+          <Text style={{ color: theme.pageTextSubdued, fontSize: 12 }}>
+            <Trans>
+              Optionally book the gain into an off-budget account: one
+              adjustment per day, back to the first trade, so the account
+              balance follows the gain. On a depot, its balance then shows the
+              market value. Adjustments are updated when the budget is opened,
+              when the dashboard is shown and when the widget is saved.
+            </Trans>
+          </Text>
+          <View style={FIELD_STYLE}>
+            <View style={FIELD_LABEL_ROW_STYLE}>
+              <Text style={FIELD_LABEL_STYLE}>
+                <Trans>Account</Trans>
+              </Text>
+              <MonteCarloHelpTooltip>
+                <Trans>
+                  Off-budget accounts that are open and not linked to a bank.
+                  Other transactions in the account are never changed. Choosing
+                  another account or none leaves the existing adjustments where
+                  they are.
+                </Trans>
+              </MonteCarloHelpTooltip>
+            </View>
+            <Select
+              options={gainOptions}
+              value={config.gainAccount ?? NO_GAIN_ACCOUNT}
+              defaultLabel={t('Unavailable account')}
+              onChange={id => onChange({ gainAccount: id || undefined })}
+            />
+          </View>
+          <View style={FIELD_STYLE}>
+            <View style={FIELD_LABEL_ROW_STYLE}>
+              <Text style={FIELD_LABEL_STYLE}>
+                <Trans>Tag</Trans>
+              </Text>
+              <MonteCarloHelpTooltip>
+                <Trans>
+                  Every adjustment gets this tag in its notes. Only adjustments
+                  that still carry it and are not reconciled are ever changed or
+                  deleted; the others are kept as they are and counted. After
+                  renaming the tag, the existing adjustments are no longer
+                  changed.
+                </Trans>
+              </MonteCarloHelpTooltip>
+            </View>
+            <Input
+              defaultValue={config.gainTag ?? DEFAULT_PORTFOLIO_GAIN_TAG}
+              placeholder={DEFAULT_PORTFOLIO_GAIN_TAG}
+              aria-label={t('Tag')}
+              onUpdate={saveTag}
+              onEnter={saveTag}
+              style={MONO_STYLE}
+            />
+          </View>
+          {tagError && (
+            <Text style={{ color: theme.errorText }}>
+              <Trans>
+                The tag is required: one word starting with #, e.g. #generated.
+              </Trans>
+            </Text>
+          )}
+        </View>
+      )}
 
       {activeTab === 'accounts' && showAccounts && (
         <View style={{ gap: 10 }}>

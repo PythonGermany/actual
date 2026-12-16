@@ -13,6 +13,8 @@ import { undoable } from '#server/undo';
 import { q } from '#shared/query';
 import type { CustomReportData, CustomReportEntity } from '#types/models';
 
+import { syncPortfolioGain } from './portfolio-gain';
+
 export const reportModel = {
   validate(
     report: Omit<CustomReportEntity, 'tombstone'>,
@@ -237,6 +239,7 @@ export type ReportsHandlers = {
   'report/update': typeof updateReport;
   'report/delete': typeof deleteReport;
   'security-price-fetch': typeof fetchSecurityPrice;
+  'portfolio-gain-sync': typeof syncPortfolioGain;
 };
 
 // Expose functions to the client
@@ -247,3 +250,5 @@ app.method('report/create', mutator(undoable(createReport)));
 app.method('report/update', mutator(undoable(updateReport)));
 app.method('report/delete', mutator(undoable(deleteReport)));
 app.method('security-price-fetch', fetchSecurityPrice);
+// Not undoable: a background sync must not land on the user's undo stack.
+app.method('portfolio-gain-sync', mutator(syncPortfolioGain));

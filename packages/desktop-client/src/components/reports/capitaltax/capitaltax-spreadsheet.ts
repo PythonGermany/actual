@@ -31,6 +31,8 @@ export type CapitalTaxConfig = {
   /** User-entered Basiszins for the current tax year; null uses the built-in table. */
   basiszinsOverride: number | null;
   tradePattern?: string;
+  /** Depot notes matching it but not the trade pattern are skipped without a warning. */
+  ignorePattern?: string;
   /** Quote page URL with an {isin} placeholder; not used by the computation. */
   priceLookupUrl?: string;
   /** Quote page URL for stocks, else priceLookupUrl; not used by the computation. */
@@ -47,6 +49,7 @@ export function createCapitalTaxSpreadsheet({
   startPrices,
   basiszinsOverrides,
   tradePattern,
+  ignorePattern,
   vapBooked,
   startPricesByYear,
   positionTypes,
@@ -72,7 +75,10 @@ export function createCapitalTaxSpreadsheet({
     setData: (data: CapitalTaxData) => void,
   ) => {
     const today = monthUtils.currentDay();
-    const compiled = compileNotePatterns({ trade: tradePattern });
+    const compiled = compileNotePatterns({
+      trade: tradePattern,
+      ignore: ignorePattern,
+    });
     const compute = (rows: TxnRow[], patterns: NotePatterns) =>
       computeCapitalTax(rows, {
         accounts,

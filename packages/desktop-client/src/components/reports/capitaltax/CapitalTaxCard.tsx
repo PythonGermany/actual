@@ -58,6 +58,7 @@ export function CapitalTaxCard({
   const prices = meta?.prices ?? EMPTY_PRICES;
   const taxRate = meta?.taxRate ?? DEFAULT_TAX_RATE;
   const tradePattern = meta?.tradePattern;
+  const ignorePattern = meta?.ignorePattern;
   // Start prices, Freibetrag and Basiszins only hold for the year they were
   // saved in; a new year starts from the defaults.
   // Memoised: a year without start prices yields a fresh {} each call, which
@@ -91,6 +92,7 @@ export function CapitalTaxCard({
         startPrices: { ...liveStart.prices, ...startPrices },
         basiszinsOverrides: basiszinsOverridesOf(meta),
         tradePattern,
+        ignorePattern,
         vapBooked: meta?.vapBooked ?? {},
         startPricesByYear: startPricesByYearOf(meta),
         positionTypes,
@@ -105,6 +107,7 @@ export function CapitalTaxCard({
       liveStart.prices,
       meta,
       tradePattern,
+      ignorePattern,
       positionTypes,
     ],
   );

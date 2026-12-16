@@ -581,6 +581,60 @@ describe('note patterns', () => {
   });
 });
 
+describe('ignore pattern', () => {
+  function ignoring(ignore: string) {
+    const compiled = compileNotePatterns({ ignore });
+    if (!('patterns' in compiled)) {
+      throw new Error(compiled.error);
+    }
+    return compiled.patterns;
+  }
+
+  it('ignores nothing when empty and rejects invalid syntax', () => {
+    expect(ignoring('').ignore).toBeNull();
+    expect(ignoring('  ').ignore).toBeNull();
+    expect(compileNotePatterns({ ignore: '(' })).toHaveProperty('error');
+  });
+
+  it('skips matching non-trade notes without a warning', () => {
+    const rows = [
+      ...sampleRows(),
+      row('Depot', '2025-04-01', 'Fee #Generated', -5),
+      row('Depot', '2025-04-02', 'Fee', -5),
+    ];
+    const state = buildState(rows, 'Depot', ignoring('#generated'));
+    expect(state.groups).toEqual(buildState(sampleRows(), 'Depot').groups);
+    expect(state.warnings).toHaveLength(1);
+    expect(state.warnings[0]).toContain('"Fee"');
+  });
+
+  it('keeps notes matching the trade pattern as trades', () => {
+    const rows = sampleRows().map(r => ({
+      ...r,
+      notes: `${r.notes} #generated`,
+    }));
+    const state = buildState(rows, 'Depot', ignoring('#generated'));
+    expect(state.groups).toEqual(buildState(sampleRows(), 'Depot').groups);
+    expect(state.warnings).toEqual([]);
+  });
+
+  it('skips ignored split children without a warning', () => {
+    const rows = [
+      {
+        ...row('Depot', '2025-04-01', 'Part #generated', -5),
+        isSplitChild: true,
+      },
+      {
+        ...row('Depot', '2025-04-01', '1x #IE00EXAMPLE1', -5),
+        isSplitChild: true,
+      },
+    ];
+    const state = buildState(rows, 'Depot', ignoring('#generated'));
+    expect(state.warnings).toHaveLength(1);
+    expect(state.warnings[0]).toContain('split transaction');
+  });
+});
+
 describe('isinUrl', () => {
   it('gives no url without a template', () => {
     expect(isinUrl('IE00EXAMPLE1')).toBeNull();

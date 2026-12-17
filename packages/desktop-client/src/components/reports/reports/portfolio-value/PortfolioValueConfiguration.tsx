@@ -70,6 +70,8 @@ type PortfolioValueConfigurationProps = {
   onChange: (patch: Partial<PortfolioValueConfig>) => void;
   /** A held ISIN and its first trade day, to test the price APIs with. */
   sample?: { isin: string; firstTrade: string };
+  /** State of the past gain adjustments, shown in the gain account tab. */
+  gainStatus?: ReactNode;
 };
 
 export function PortfolioValueConfiguration({
@@ -78,6 +80,7 @@ export function PortfolioValueConfiguration({
   showAccounts,
   onChange,
   sample,
+  gainStatus,
 }: PortfolioValueConfigurationProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ConfigurationTab>(
@@ -290,8 +293,9 @@ export function PortfolioValueConfiguration({
               Optionally book the gain into an off-budget account: one
               adjustment per day, back to the first trade, so the account
               balance follows the gain. On a depot, its balance then shows the
-              market value. Adjustments are updated when the budget is opened,
-              when the dashboard is shown and when the widget is saved.
+              market value. Today's adjustment is updated when the budget is
+              opened, when the dashboard is shown and when the widget is saved.
+              Past days are only written with the button below.
             </Trans>
           </Text>
           <View style={FIELD_STYLE}>
@@ -346,6 +350,7 @@ export function PortfolioValueConfiguration({
               </Trans>
             </Text>
           )}
+          {gainStatus}
         </View>
       )}
 

@@ -4,6 +4,7 @@ import {
   hasTag,
   isPortfolioGainRow,
   isValidPortfolioGainTag,
+  outdatedDaysBefore,
   planGainAdjustments,
 } from './portfolio-gain';
 import type { GainChange, GainRow } from './portfolio-gain';
@@ -21,8 +22,13 @@ function row(
 }
 
 /** The rows after applying a plan, as the balance at each day. */
-function apply(existing: GainRow[], changes: GainChange[], tag = TAG) {
-  const plan = planGainAdjustments({ changes, existing, tag });
+function apply(
+  existing: GainRow[],
+  changes: GainChange[],
+  tag = TAG,
+  from?: string,
+) {
+  const plan = planGainAdjustments({ changes, existing, tag, from });
   const deleted = new Set(plan.deleted.map(d => d.id));
   const rows = existing
     .filter(r => !deleted.has(r.id))
@@ -135,7 +141,7 @@ describe('planGainAdjustments', () => {
     const { plan, rows } = apply(existing, [
       { date: '2026-01-05', gain: 1000 },
     ]);
-    expect(plan.deleted).toEqual([{ id: 'b' }]);
+    expect(plan.deleted).toEqual([{ id: 'b', date: '2026-01-05' }]);
     expect(plan.updated).toEqual([]);
     expect(balanceOn(rows, '2026-01-05')).toBe(1000);
   });
@@ -145,6 +151,57 @@ describe('planGainAdjustments', () => {
     const { plan, rows: after } = apply(rows, []);
     expect(plan.deleted).toHaveLength(3);
     expect(after).toEqual([]);
+  });
+
+  it('leaves days before `from` alone and books their drift on `from`', () => {
+    const existing = [
+      row('a', '2026-01-05', 1000),
+      row('b', '2026-01-06', 500),
+    ];
+    const changed = [
+      { date: '2026-01-05', gain: 900 },
+      { date: '2026-01-06', gain: 1200 },
+      { date: '2026-01-08', gain: 700 },
+    ];
+    const { plan, rows } = apply(existing, changed, TAG, '2026-01-08');
+    expect(plan).toEqual({
+      added: [{ date: '2026-01-08', amount: -800, notes: NOTE }],
+      updated: [],
+      deleted: [],
+      fixed: 0,
+    });
+    expect(balanceOn(rows, '2026-01-06')).toBe(1500);
+    expect(balanceOn(rows, '2026-01-08')).toBe(700);
+  });
+
+  it('plans nothing before `from` even without rows', () => {
+    const { plan } = apply([], CHANGES, TAG, '2026-01-08');
+    expect(plan.added).toEqual([
+      { date: '2026-01-08', amount: 700, notes: NOTE },
+    ]);
+  });
+});
+
+describe('outdatedDaysBefore', () => {
+  it('counts the distinct past days a plan changes', () => {
+    const existing = [
+      row('a', '2026-01-05', 1000),
+      row('b', '2026-01-05', 1000),
+      row('c', '2026-01-06', 400),
+    ];
+    const plan = planGainAdjustments({ changes: CHANGES, existing, tag: TAG });
+    // 01-05 loses a duplicate, 01-06 changes, 01-08 is added.
+    expect(outdatedDaysBefore(plan, '2026-01-08')).toBe(2);
+    expect(outdatedDaysBefore(plan, '2026-01-09')).toBe(3);
+  });
+
+  it('is 0 for a plan that changes nothing', () => {
+    expect(
+      outdatedDaysBefore(
+        { added: [], updated: [], deleted: [], fixed: 2 },
+        '2026-01-08',
+      ),
+    ).toBe(0);
   });
 });
 

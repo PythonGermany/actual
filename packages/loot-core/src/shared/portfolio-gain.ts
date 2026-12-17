@@ -49,8 +49,8 @@ export type GainRow = {
 
 export type GainPlan = {
   added: Array<{ date: string; amount: number; notes: string }>;
-  updated: Array<{ id: string; amount: number }>;
-  deleted: Array<{ id: string }>;
+  updated: Array<{ id: string; date: string; amount: number }>;
+  deleted: Array<{ id: string; date: string }>;
   /** Rows kept as they are: reconciled or without the tag. */
   fixed: number;
 };
@@ -60,17 +60,21 @@ export type GainPlan = {
  *
  * `changes` lists the days the gain changed, ascending; the gain of a day is
  * the last change on or before it, 0 before the first. Fixed rows are counted
- * where they are, so later days make up any difference.
+ * where they are, so later days make up any difference. With `from`, days
+ * before it are left as they are and only counted, like fixed rows.
  */
 export function planGainAdjustments({
   changes,
   existing,
   tag,
+  from,
 }: {
   changes: readonly GainChange[];
   /** The widget's rows in the gain account. */
   existing: readonly GainRow[];
   tag: string;
+  /** First day to plan; all days when unset. */
+  from?: string;
 }): GainPlan {
   const plan: GainPlan = { added: [], updated: [], deleted: [], fixed: 0 };
   const owned = new Map<string, GainRow[]>();
@@ -96,11 +100,15 @@ export function planGainAdjustments({
       gain = changes[next++].gain;
     }
     running += fixed.get(date) ?? 0;
-    const needed = gain - running;
     // The lowest id is kept, so devices that each made a row agree on one.
     const rows = [...(owned.get(date) ?? [])].sort((a, b) =>
       a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
     );
+    if (from && date < from) {
+      running += rows.reduce((sum, row) => sum + row.amount, 0);
+      continue;
+    }
+    const needed = gain - running;
     let extra = rows;
     if (needed !== 0) {
       const [keep, ...rest] = rows;
@@ -112,13 +120,23 @@ export function planGainAdjustments({
           notes: `${tag} ${PORTFOLIO_GAIN_NOTE}`,
         });
       } else if (keep.amount !== needed) {
-        plan.updated.push({ id: keep.id, amount: needed });
+        plan.updated.push({ id: keep.id, date, amount: needed });
       }
       running += needed;
     }
     for (const row of extra) {
-      plan.deleted.push({ id: row.id });
+      plan.deleted.push({ id: row.id, date });
     }
   }
   return plan;
+}
+
+/** The number of days before `day` whose rows a plan adds, changes or deletes. */
+export function outdatedDaysBefore(plan: GainPlan, day: string): number {
+  const days = new Set(
+    [...plan.added, ...plan.updated, ...plan.deleted]
+      .map(entry => entry.date)
+      .filter(date => date < day),
+  );
+  return days.size;
 }

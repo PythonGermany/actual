@@ -30,9 +30,14 @@ async function rowsOf(account: string) {
   }>;
 }
 
-function sync(account: string, tag = '#generated', changes = CHANGES) {
+function sync(
+  account: string,
+  tag = '#generated',
+  changes = CHANGES,
+  extra: { widgetId?: string; from?: string; dryRun?: boolean } = {},
+) {
   return runMutator(() =>
-    syncPortfolioGain({ widgetId: 'w1', account, tag, changes }),
+    syncPortfolioGain({ widgetId: 'w1', account, tag, changes, ...extra }),
   );
 }
 
@@ -58,6 +63,10 @@ describe('portfolio-gain-sync', () => {
       updated: 0,
       deleted: 0,
       fixed: 0,
+      outdatedDays: 0,
+      hasHistory: false,
+      missingHistory: false,
+      otherWidgetRows: 0,
     });
     const rows = await rowsOf('off');
     expect(rows.map(r => [r.date, r.amount])).toEqual([
@@ -73,7 +82,7 @@ describe('portfolio-gain-sync', () => {
     }
 
     // A resync changes nothing; dropping the gain removes only own rows.
-    expect(await sync('off')).toEqual({
+    expect(await sync('off')).toMatchObject({
       added: 0,
       updated: 0,
       deleted: 0,
@@ -100,5 +109,69 @@ describe('portfolio-gain-sync', () => {
   it('runs concurrent syncs one after the other', async () => {
     await Promise.all([sync('off'), sync('off')]);
     expect(await rowsOf('off')).toHaveLength(2);
+  });
+
+  it('writes only today from `from` and reports outdated past days', async () => {
+    await sync('off');
+    const changed = [
+      { date: '2026-01-05', gain: 900 },
+      { date: '2026-01-06', gain: 1500 },
+      { date: '2026-01-08', gain: 2000 },
+    ];
+    expect(
+      await sync('off', '#generated', changed, { from: '2026-01-08' }),
+    ).toEqual({
+      added: 1,
+      updated: 0,
+      deleted: 0,
+      fixed: 0,
+      outdatedDays: 2,
+      hasHistory: true,
+      missingHistory: false,
+      otherWidgetRows: 0,
+    });
+    expect((await rowsOf('off')).map(r => [r.date, r.amount])).toEqual([
+      ['2026-01-05', 1000],
+      ['2026-01-06', 500],
+      ['2026-01-08', 500],
+    ]);
+  });
+
+  it('writes nothing for a copied widget without past rows', async () => {
+    await sync('off');
+    const today = [...CHANGES, { date: '2026-01-08', gain: 2000 }];
+    expect(
+      await sync('off', '#generated', today, {
+        widgetId: 'w2',
+        from: '2026-01-08',
+      }),
+    ).toMatchObject({
+      added: 0,
+      outdatedDays: 2,
+      hasHistory: false,
+      missingHistory: true,
+      otherWidgetRows: 2,
+    });
+    expect(await rowsOf('off')).toHaveLength(2);
+  });
+
+  it('books today alone when the gain starts today', async () => {
+    const today = [{ date: '2026-01-08', gain: 300 }];
+    expect(
+      await sync('off', '#generated', today, { from: '2026-01-08' }),
+    ).toMatchObject({ added: 1, missingHistory: false });
+  });
+
+  it('writes nothing on a dry run', async () => {
+    expect(await sync('off', '#generated', CHANGES, { dryRun: true })).toEqual(
+      expect.objectContaining({ added: 0, outdatedDays: 0 }),
+    );
+    expect(
+      await sync('off', '#generated', CHANGES, {
+        dryRun: true,
+        from: '2026-01-08',
+      }),
+    ).toMatchObject({ added: 0, outdatedDays: 2, missingHistory: true });
+    expect(await rowsOf('off')).toEqual([]);
   });
 });

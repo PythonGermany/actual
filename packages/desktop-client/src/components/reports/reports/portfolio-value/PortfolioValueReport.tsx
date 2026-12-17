@@ -32,6 +32,7 @@ import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 import { useUpdateDashboardWidgetMutation } from '#reports/mutations';
 
+import { PortfolioGainStatus } from './PortfolioGainStatus';
 import { granularityOf } from './portfoliovalue';
 import type { Granularity } from './portfoliovalue';
 import { parseNum } from './portfoliovalue-prices';
@@ -40,6 +41,7 @@ import { PortfolioValueConfiguration } from './PortfolioValueConfiguration';
 import type { PortfolioValueConfig } from './PortfolioValueConfiguration';
 import { formatPercent } from './portfoliovalueFormat';
 import { describeGainSync, syncPortfolioGain } from './portfoliovalueGainSync';
+import type { GainScope } from './portfoliovalueGainSync';
 import { PortfolioValueGraph } from './PortfolioValueGraph';
 import { PortfolioValuePositionsTable } from './PortfolioValuePositionsTable';
 import type { PortfolioValueWidget } from './portfoliovalueTypes';
@@ -155,8 +157,11 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
   };
 
   const updateDashboardWidgetMutation = useUpdateDashboardWidgetMutation();
+  const [gainRefreshKey, setGainRefreshKey] = useState(0);
+  const [isUpdatingPastGain, setIsUpdatingPastGain] = useState(false);
 
-  const onSaveWidget = () => {
+  // Today's gain adjustment on every save; all days only on request.
+  const onSaveWidget = (scope: GainScope = 'today') => {
     if (!widget) {
       throw new Error('No widget that could be saved.');
     }
@@ -169,18 +174,28 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
       timeFrame,
       interval,
     };
+    if (scope === 'all') {
+      setIsUpdatingPastGain(true);
+    }
     updateDashboardWidgetMutation.mutate(
       { widget: { id: widget.id, meta } },
       {
         onSuccess: async () => {
           const outcome = await syncPortfolioGain(widget.id, meta, {
             force: true,
+            scope,
           });
+          setIsUpdatingPastGain(false);
+          setGainRefreshKey(key => key + 1);
           const gainMessage = describeGainSync(outcome, t);
           dispatch(
             addNotification({
               notification: {
-                type: outcome.status === 'skipped' ? 'warning' : 'message',
+                type:
+                  outcome.status === 'skipped' ||
+                  (outcome.status === 'synced' && outcome.outdatedDays > 0)
+                    ? 'warning'
+                    : 'message',
                 message: gainMessage
                   ? `${t('Dashboard widget successfully saved.')} ${gainMessage}`
                   : t('Dashboard widget successfully saved.'),
@@ -188,6 +203,7 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
             }),
           );
         },
+        onError: () => setIsUpdatingPastGain(false),
       },
     );
   };
@@ -267,7 +283,7 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
         }
       >
         {widget && (
-          <Button variant="primary" onPress={onSaveWidget}>
+          <Button variant="primary" onPress={() => onSaveWidget()}>
             <Trans>Save widget</Trans>
           </Button>
         )}
@@ -482,6 +498,17 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
               firstPosition && sampleFirstTrade
                 ? { isin: firstPosition.isin, firstTrade: sampleFirstTrade }
                 : undefined
+            }
+            gainStatus={
+              widget && (
+                <PortfolioGainStatus
+                  widgetId={widget.id}
+                  settings={config}
+                  refreshKey={gainRefreshKey}
+                  isUpdating={isUpdatingPastGain}
+                  onUpdatePast={() => onSaveWidget('all')}
+                />
+              )
             }
           />
 

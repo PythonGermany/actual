@@ -1,6 +1,7 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
@@ -24,13 +25,33 @@ export function ForecastSeriesSummary({
   isHovered?: boolean;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
+  const { isNarrowWidth } = useResponsive();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const showsTargets = lines.some(line => line.nextTarget);
+  // On phones the report's number columns leave no room for a name column,
+  // so each name gets a row of its own above its numbers.
+  const namesAbove = !compact && isNarrowWidth;
+  const numberColumnCount = (showsTargets ? 1 : 0) + (compact ? 1 : 2);
   // The card hides amounts until it's hovered.
   const activationFilters = compact ? [!isHovered] : undefined;
   // Space between the two right-aligned number columns, on header and cells.
   const endingBalanceGap = showsTargets ? (compact ? 20 : 24) : 0;
+  const cellPadding = compact ? '2px 0' : '4px 0';
+  // Cells may wrap so the table fits narrow screens; amounts never break.
+  // The card's number columns get only their narrowest width (see the line
+  // name header), so its short headers stay on one line.
+  const headerStyle: CSSProperties = {
+    textAlign: 'right',
+    verticalAlign: 'bottom',
+    fontWeight: 400,
+    paddingBottom: compact ? 4 : 8,
+    whiteSpace: compact ? 'nowrap' : undefined,
+  };
+  const cellStyle: CSSProperties = {
+    textAlign: 'right',
+    verticalAlign: 'top',
+    padding: cellPadding,
+  };
   return (
     <View style={{ overflow: 'auto', marginBottom: compact ? 4 : 16 }}>
       <table
@@ -38,71 +59,69 @@ export function ForecastSeriesSummary({
       >
         <thead>
           <tr style={{ color: theme.pageTextLight }}>
-            <th
-              scope="col"
-              style={{
-                textAlign: 'left',
-                fontWeight: 400,
-                paddingBottom: compact ? 4 : 8,
-                // On the card, the line names take the spare width so the
-                // number columns sit together on the right.
-                width: compact ? '100%' : undefined,
-              }}
-            >
-              <Trans>Line</Trans>
-            </th>
-            {showsTargets && (
+            {!namesAbove && (
               <th
                 scope="col"
                 style={{
-                  textAlign: 'right',
-                  fontWeight: 400,
-                  paddingBottom: compact ? 4 : 8,
-                  whiteSpace: 'nowrap',
+                  ...headerStyle,
+                  textAlign: 'left',
+                  // On the card, the line names take the spare width so the
+                  // number columns sit together on the right.
+                  width: compact ? '100%' : undefined,
                 }}
               >
+                <Trans>Line</Trans>
+              </th>
+            )}
+            {showsTargets && (
+              <th scope="col" style={headerStyle}>
                 <Trans>Next target</Trans>
               </th>
             )}
             <th
               scope="col"
-              style={{
-                textAlign: 'right',
-                fontWeight: 400,
-                paddingBottom: compact ? 4 : 8,
-                paddingLeft: endingBalanceGap,
-                whiteSpace: compact ? 'nowrap' : undefined,
-              }}
+              style={{ ...headerStyle, paddingLeft: endingBalanceGap }}
             >
               <Trans>Ending Balance</Trans>
             </th>
             {!compact && (
-              <th
-                scope="col"
-                style={{
-                  textAlign: 'right',
-                  fontWeight: 400,
-                  paddingBottom: 8,
-                }}
-              >
+              <th scope="col" style={{ ...headerStyle, paddingLeft: 16 }}>
                 <Trans>Lowest visible point</Trans>
               </th>
             )}
           </tr>
         </thead>
-        <tbody>
-          {lines.map((line, index) => (
-            <tr key={line.id}>
-              <th
-                scope="row"
-                style={{
-                  textAlign: 'left',
-                  fontWeight: 400,
-                  padding: compact ? '2px 12px 2px 0' : '4px 12px 4px 0',
-                }}
-              >
-                <ForecastSeriesKey index={index} name={line.name} />
-              </th>
+        {lines.map((line, index) => (
+          <tbody key={line.id}>
+            {namesAbove && (
+              <tr>
+                <th
+                  scope="rowgroup"
+                  colSpan={numberColumnCount}
+                  style={{
+                    textAlign: 'left',
+                    fontWeight: 400,
+                    padding: index === 0 ? '0 0 2px' : '8px 0 2px',
+                  }}
+                >
+                  <ForecastSeriesKey index={index} name={line.name} />
+                </th>
+              </tr>
+            )}
+            <tr>
+              {!namesAbove && (
+                <th
+                  scope="row"
+                  style={{
+                    textAlign: 'left',
+                    verticalAlign: 'top',
+                    fontWeight: 400,
+                    padding: compact ? '2px 12px 2px 0' : '4px 12px 4px 0',
+                  }}
+                >
+                  <ForecastSeriesKey index={index} name={line.name} />
+                </th>
+              )}
               {showsTargets && (
                 <td
                   title={
@@ -115,62 +134,71 @@ export function ForecastSeriesSummary({
                         })
                       : undefined
                   }
-                  style={{
-                    textAlign: 'right',
-                    whiteSpace: 'nowrap',
-                    padding: compact ? '2px 0' : '4px 0',
-                  }}
+                  style={cellStyle}
                 >
                   {!line.nextTarget ? (
                     <span style={{ color: theme.pageTextLight }}>
                       <Trans>None</Trans>
                     </span>
-                  ) : compact ? (
-                    <CompactNextTarget
-                      target={line.nextTarget}
-                      activationFilters={activationFilters}
-                    />
                   ) : (
-                    <NextTarget
-                      target={line.nextTarget}
-                      formatDate={date => monthUtils.format(date, dateFormat)}
-                    />
+                    <>
+                      <Amount
+                        amount={line.nextTarget.amount}
+                        activationFilters={activationFilters}
+                      />
+                      {!compact && (
+                        <>
+                          {' '}
+                          <span style={{ color: theme.pageTextLight }}>
+                            (
+                            {monthUtils.format(
+                              line.nextTarget.date,
+                              dateFormat,
+                            )}
+                            )
+                          </span>
+                        </>
+                      )}
+                      {line.nextTarget.forecastBalance !== undefined && (
+                        <TargetDifference
+                          difference={
+                            line.nextTarget.forecastBalance -
+                            line.nextTarget.amount
+                          }
+                          compact={compact}
+                          activationFilters={activationFilters}
+                        />
+                      )}
+                    </>
                   )}
                 </td>
               )}
-              <td
-                style={{
-                  textAlign: 'right',
-                  whiteSpace: 'nowrap',
-                  padding: compact ? '2px 0' : '4px 0',
-                  paddingLeft: endingBalanceGap,
-                }}
-              >
+              <td style={{ ...cellStyle, paddingLeft: endingBalanceGap }}>
                 {line.endingPoint ? (
-                  <FinancialText>
-                    <PrivacyFilter activationFilters={activationFilters}>
-                      {format(line.endingPoint.balance, 'financial')}
-                    </PrivacyFilter>
-                  </FinancialText>
+                  <>
+                    <Amount
+                      amount={line.endingPoint.balance}
+                      activationFilters={activationFilters}
+                    />
+                    {line.endingTarget !== undefined && (
+                      <TargetDifference
+                        difference={
+                          line.endingPoint.balance - line.endingTarget
+                        }
+                        compact={compact}
+                        activationFilters={activationFilters}
+                      />
+                    )}
+                  </>
                 ) : (
                   <Trans>No data</Trans>
                 )}
               </td>
               {!compact && (
-                <td
-                  style={{
-                    textAlign: 'right',
-                    whiteSpace: 'nowrap',
-                    padding: '4px 0 4px 16px',
-                  }}
-                >
+                <td style={{ ...cellStyle, paddingLeft: 16 }}>
                   {line.lowestPoint ? (
                     <>
-                      <FinancialText>
-                        <PrivacyFilter>
-                          {format(line.lowestPoint.balance, 'financial')}
-                        </PrivacyFilter>
-                      </FinancialText>{' '}
+                      <Amount amount={line.lowestPoint.balance} />{' '}
                       <span style={{ color: theme.pageTextLight }}>
                         ({line.lowestPoint.date})
                       </span>
@@ -181,80 +209,46 @@ export function ForecastSeriesSummary({
                 </td>
               )}
             </tr>
-          ))}
-        </tbody>
+          </tbody>
+        ))}
       </table>
     </View>
   );
 }
 
-type NextForecastTarget = NonNullable<ForecastChartLine['nextTarget']>;
 type ActivationFilters = ComponentProps<
   typeof PrivacyFilter
 >['activationFilters'];
 
-/** Forecast minus target on the target's day, when the forecast reaches it. */
-function getTargetDifference(target: NextForecastTarget) {
-  return target.forecastBalance === undefined
-    ? undefined
-    : target.forecastBalance - target.amount;
-}
-
-/** One line for the dashboard card: the amount and the signed difference. */
-function CompactNextTarget({
-  target,
+/** Forecast minus target, on a line of its own under the amount. */
+function TargetDifference({
+  difference,
+  compact,
   activationFilters,
 }: {
-  target: NextForecastTarget;
+  difference: number;
+  compact: boolean;
   activationFilters: ActivationFilters;
 }) {
   const format = useFormat();
-  const difference = getTargetDifference(target);
   return (
-    <>
-      <Amount amount={target.amount} activationFilters={activationFilters} />
-      {difference !== undefined && (
-        <>
-          {' · '}
-          <FinancialText style={{ color: differenceColor(difference) }}>
-            <PrivacyFilter activationFilters={activationFilters}>
-              {format(difference, 'financial-with-sign')}
-            </PrivacyFilter>
-          </FinancialText>
-        </>
+    <div style={{ color: differenceColor(difference) }}>
+      {compact ? (
+        <FinancialText style={{ whiteSpace: 'nowrap' }}>
+          <PrivacyFilter activationFilters={activationFilters}>
+            {format(difference, 'financial-with-sign')}
+          </PrivacyFilter>
+        </FinancialText>
+      ) : difference < 0 ? (
+        <Trans>
+          short by <Amount amount={-difference} />
+        </Trans>
+      ) : (
+        <Trans>
+          ahead by <Amount amount={difference} />
+        </Trans>
       )}
-    </>
-  );
-}
-
-function NextTarget({
-  target,
-  formatDate,
-}: {
-  target: NextForecastTarget;
-  formatDate: (date: string) => string;
-}) {
-  const difference = getTargetDifference(target);
-  return (
-    <>
-      <Amount amount={target.amount} />{' '}
-      <span style={{ color: theme.pageTextLight }}>
-        ({formatDate(target.date)})
-      </span>
-      {difference !== undefined && (
-        <div style={{ color: differenceColor(difference) }}>
-          {difference < 0 ? (
-            <Trans>
-              short by <Amount amount={-difference} />
-            </Trans>
-          ) : (
-            <Trans>
-              ahead by <Amount amount={difference} />
-            </Trans>
-          )}
-        </div>
-      )}
-    </>
+    </div>
   );
 }
 
@@ -267,7 +261,7 @@ function Amount({
 }) {
   const format = useFormat();
   return (
-    <FinancialText>
+    <FinancialText style={{ whiteSpace: 'nowrap' }}>
       <PrivacyFilter activationFilters={activationFilters}>
         {format(amount, 'financial')}
       </PrivacyFilter>

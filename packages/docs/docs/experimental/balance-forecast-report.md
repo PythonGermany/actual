@@ -32,7 +32,7 @@ A target is a balance you want a forecast line to reach, such as $5,000 in savin
 
 The chart draws a grey dashed line straight from today's balance to the next target, then on to each following target, with a small circle on each target. If the forecast line stays above the dashed line, you are on track. Targets that are already due are not drawn. On monthly charts, a target is placed on the month it falls in.
 
-The table above the chart shows each line's next target and how far the forecast is ahead of it or short of it on that date.
+The table above the chart shows each line's next target and how far the forecast is ahead of it or short of it on that date. When the dashed line reaches the end of the range, the ending balance shows how far it is ahead of or short of the dashed line there.
 
 ### Targets From a Formula
 

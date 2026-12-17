@@ -49,12 +49,17 @@ export function buildForecastSeriesChart({
       formulaQuery,
     };
     const targetPath = buildForecastTargetPath(targetOptions);
+    const endingPoint = points.at(-1);
     return {
       id,
       name: line?.name ?? '',
       dataKey,
       points,
-      endingPoint: points.at(-1),
+      endingPoint,
+      /** The target path's balance on the ending point, if it reaches it. */
+      endingTarget: endingPoint
+        ? targetPath.points.get(endingPoint.date)
+        : undefined,
       lowestPoint: getLowestChartDataPoint(points),
       targetDataKey: `${dataKey}Target`,
       targetPoints: targetPath.points,

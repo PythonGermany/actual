@@ -370,12 +370,14 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
                     </View>
                   </Stat>
                   <Stat label={<Trans>Gain</Trans>}>
-                    <PrivacyFilter>
-                      <Change
-                        amount={data.summary.gain}
-                        style={styles.mediumText}
-                      />
-                    </PrivacyFilter>
+                    <View>
+                      <PrivacyFilter>
+                        <Change
+                          amount={data.summary.gain}
+                          style={styles.mediumText}
+                        />
+                      </PrivacyFilter>
+                    </View>
                     {data.summary.gainPct !== null && (
                       <Text style={{ color: theme.pageTextSubdued }}>
                         {formatPercent(data.summary.gainPct)}
@@ -383,20 +385,24 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
                     )}
                   </Stat>
                   <Stat label={<Trans>Value change in range</Trans>}>
-                    <PrivacyFilter>
-                      <Change
-                        amount={data.summary.valueChange}
-                        style={styles.mediumText}
-                      />
-                    </PrivacyFilter>
+                    <View>
+                      <PrivacyFilter>
+                        <Change
+                          amount={data.summary.valueChange}
+                          style={styles.mediumText}
+                        />
+                      </PrivacyFilter>
+                    </View>
                   </Stat>
                   <Stat label={<Trans>Gain change in range</Trans>}>
-                    <PrivacyFilter>
-                      <Change
-                        amount={data.summary.gainChange}
-                        style={styles.mediumText}
-                      />
-                    </PrivacyFilter>
+                    <View>
+                      <PrivacyFilter>
+                        <Change
+                          amount={data.summary.gainChange}
+                          style={styles.mediumText}
+                        />
+                      </PrivacyFilter>
+                    </View>
                   </Stat>
                 </View>
                 <PortfolioValueGraph

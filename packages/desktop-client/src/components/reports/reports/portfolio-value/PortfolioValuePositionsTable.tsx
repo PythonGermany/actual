@@ -99,11 +99,9 @@ export function PortfolioValuePositionsTable({
     value === null ? (
       <Text style={{ color: theme.pageTextSubdued }}>–</Text>
     ) : (
-      <Text>
-        <PrivacyFilter>
-          <FinancialText as="span">{format(value, 'financial')}</FinancialText>
-        </PrivacyFilter>
-      </Text>
+      <PrivacyFilter>
+        <FinancialText as="span">{format(value, 'financial')}</FinancialText>
+      </PrivacyFilter>
     );
 
   // Why a price is missing or where it comes from, for the price input's title.
@@ -135,13 +133,9 @@ export function PortfolioValuePositionsTable({
     const typed = isToday ? typedPrices[position.isin] : undefined;
     return {
       shares: (
-        <Text>
-          <PrivacyFilter>
-            <FinancialText as="span">
-              {formatShares(position.qty)}
-            </FinancialText>
-          </PrivacyFilter>
-        </Text>
+        <PrivacyFilter>
+          <FinancialText as="span">{formatShares(position.qty)}</FinancialText>
+        </PrivacyFilter>
       ),
       invested: amount(position.invested),
       price: isToday ? (

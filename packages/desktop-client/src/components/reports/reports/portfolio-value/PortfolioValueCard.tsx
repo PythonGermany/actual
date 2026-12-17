@@ -106,20 +106,26 @@ function PortfolioValueCardInner({
                   </FinancialText>
                 </PrivacyFilter>
               </Block>
-              <PrivacyFilter activationFilters={[!isCardHovered]}>
-                <Change amount={summary.gain} />
-                {summary.gainPct !== null && (
-                  <FinancialText
-                    as={Block}
-                    style={{
-                      ...styles.smallText,
-                      color: theme.pageTextSubdued,
-                    }}
-                  >
-                    {formatPercent(summary.gainPct)}
-                  </FinancialText>
-                )}
-              </PrivacyFilter>
+              <Block>
+                <PrivacyFilter activationFilters={[!isCardHovered]}>
+                  <Change amount={summary.gain} />
+                </PrivacyFilter>
+              </Block>
+              {summary.gainPct !== null && (
+                <Block>
+                  <PrivacyFilter activationFilters={[!isCardHovered]}>
+                    <FinancialText
+                      as={Block}
+                      style={{
+                        ...styles.smallText,
+                        color: theme.pageTextSubdued,
+                      }}
+                    >
+                      {formatPercent(summary.gainPct)}
+                    </FinancialText>
+                  </PrivacyFilter>
+                </Block>
+              )}
             </View>
           )}
         </View>

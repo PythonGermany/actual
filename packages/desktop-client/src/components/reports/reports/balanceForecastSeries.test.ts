@@ -164,6 +164,10 @@ describe('buildForecastSeriesChart', () => {
       '2026-10-04',
     ]);
     expect(result.targetBalances).toEqual([12000, 14000, 16000]);
+    expect(result.lines.map(line => line.endingTarget)).toEqual([
+      16000,
+      undefined,
+    ]);
     expect(result.lines.map(line => line.resolvedTargets)).toEqual([
       {
         goal: {
@@ -175,5 +179,28 @@ describe('buildForecastSeriesChart', () => {
       },
       {},
     ]);
+  });
+
+  it('gives the ending target only while the target path reaches the range end', () => {
+    const endingTarget = (targetDate: string) =>
+      buildForecastSeriesChart({
+        series: [
+          {
+            ...series[0],
+            targets: [{ id: 'goal', amount: 16000, date: targetDate }],
+          },
+        ],
+        start: '2026-10-02',
+        end: '2026-10-04',
+        granularity: 'Daily',
+        today: '2026-10-02',
+        forecasts: [
+          { id: 'checking', forecast: forecast([['2026-10-01', 12000]]) },
+        ],
+      }).lines[0].endingTarget;
+    // On the way to a target after the range: 2 of 4 days from today.
+    expect(endingTarget('2026-10-06')).toBe(14000);
+    expect(endingTarget('2026-10-04')).toBe(16000);
+    expect(endingTarget('2026-10-03')).toBeUndefined();
   });
 });

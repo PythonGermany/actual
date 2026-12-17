@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
+import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { Select } from '@actual-app/components/select';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -16,9 +17,11 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { FormulaActionEditor } from '#components/rules/FormulaActionEditor';
 import { DateSelect } from '#components/select/DateSelect';
 import { AmountInput } from '#components/util/AmountInput';
+import { REDACTED_INPUT_CLASS } from '#components/util/FinancialInput';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
+import { usePrivacyMode } from '#hooks/usePrivacyMode';
 
 import type { ResolvedForecastTarget } from './balanceForecastTargets';
 
@@ -57,6 +60,9 @@ export function ForecastTargetsEditor({
   const { t } = useTranslation();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const formulaMode = useFeatureFlag('formulaMode');
+  const privacyMode = usePrivacyMode();
+  // Like PrivacyFilter, redaction is desktop-only for now
+  const { isNarrowWidth } = useResponsive();
 
   function updateTarget(id: string, changes: Partial<ForecastTarget>) {
     onChange(
@@ -161,6 +167,11 @@ export function ForecastTargetsEditor({
                   value={target.amount}
                   onUpdate={amount => updateTarget(target.id, { amount })}
                   style={{ width: 140 }}
+                  inputClassName={
+                    privacyMode && !isNarrowWidth
+                      ? REDACTED_INPUT_CLASS
+                      : undefined
+                  }
                 />
               </>
             )}

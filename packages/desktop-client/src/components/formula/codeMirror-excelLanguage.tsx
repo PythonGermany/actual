@@ -1189,6 +1189,13 @@ export const excelFormulaDarkHighlighting = syntaxHighlighting(
 
 /* oxlint-enable actual/no-color-literals */
 
+/** Class on number literals, so privacy mode can redact them. */
+export const FORMULA_NUMBER_CLASS = 'cm-formula-number';
+
+const formulaNumberClassHighlighting = syntaxHighlighting(
+  HighlightStyle.define([{ tag: tags.number, class: FORMULA_NUMBER_CLASS }]),
+);
+
 // Combined extension for Excel formula support
 export function excelFormulaExtension(
   mode: FormulaMode,
@@ -1211,6 +1218,7 @@ export function excelFormulaExtension(
       categoryBadges,
     ),
     isDark ? excelFormulaDarkHighlighting : excelFormulaHighlighting,
+    formulaNumberClassHighlighting,
     isDark ? functionCategoryThemeDark : functionCategoryTheme,
     tooltipZIndexTheme,
     tooltipPortalConfig,

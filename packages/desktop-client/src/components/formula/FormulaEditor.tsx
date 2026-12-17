@@ -2,20 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Trans } from 'react-i18next';
 
+import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { EditorView } from '@codemirror/view';
+import { css } from '@emotion/css';
 import CodeMirror, { EditorState } from '@uiw/react-codemirror';
 import type { ReactCodeMirrorProps } from '@uiw/react-codemirror';
 
 import { autocompleteTabAcceptHighest } from '#components/codemirror/autocompleteTabAccept';
 import { DateSelect } from '#components/select/DateSelect';
 import { useDateFormat } from '#hooks/useDateFormat';
+import { usePrivacyMode } from '#hooks/usePrivacyMode';
 import { useTheme } from '#style/theme';
 
 import {
   excelFormulaExtension,
   formatMonthYear,
+  FORMULA_NUMBER_CLASS,
   parseMonthYear,
 } from './codeMirror-excelLanguage';
 import type {
@@ -26,6 +30,15 @@ import { budgetQueryDimensions } from './formulaCatalog';
 import type { FormulaFunctionScope } from './formulaCatalog';
 
 type FormulaMode = 'transaction' | 'query';
+
+// In privacy mode, number literals render in the redaction font, with the
+// same reveal affordance as FinancialInput: readable while the editor is
+// hovered or focused
+const REDACTED_NUMBERS_CLASS = css({
+  [`& .cm-editor:not(.cm-focused):not(:hover) .${FORMULA_NUMBER_CLASS}`]: {
+    fontFamily: 'Redacted Script',
+  },
+});
 
 type FormulaEditorProps = {
   value: string;
@@ -78,6 +91,9 @@ export function FormulaEditor({
 }: FormulaEditorProps) {
   const [activeTheme] = useTheme();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
+  const privacyMode = usePrivacyMode();
+  // Like PrivacyFilter, redaction is desktop-only for now
+  const { isNarrowWidth } = useResponsive();
   const [queryPicker, setQueryPicker] = useState<BadgePickerState | null>(null);
   const [dimensionPicker, setDimensionPicker] =
     useState<BadgePickerState | null>(null);
@@ -348,6 +364,9 @@ export function FormulaEditor({
           highlightActiveLine: true,
           highlightActiveLineGutter: false,
         }}
+        className={
+          privacyMode && !isNarrowWidth ? REDACTED_NUMBERS_CLASS : undefined
+        }
         style={{
           fontSize: '14px',
           border: 'none',

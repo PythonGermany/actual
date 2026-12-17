@@ -8,6 +8,7 @@ import { useFormat } from '#hooks/useFormat';
 
 import type { ForecastChartLine } from './balanceForecastSeries';
 import { ForecastSeriesKey } from './ForecastSeriesKey';
+import { differenceColor } from './forecastTargetDifference';
 
 export function ForecastSeriesTooltip({
   date,
@@ -60,10 +61,17 @@ export function ForecastSeriesTooltip({
                     color: theme.pageTextSubdued,
                   }}
                 >
-                  <Trans>Target path</Trans>
-                  <FinancialText>
+                  <Trans>vs. target</Trans>
+                  <FinancialText
+                    style={{
+                      color: differenceColor(point.balance - targetValue),
+                    }}
+                  >
                     <PrivacyFilter>
-                      {format(targetValue, 'financial')}
+                      {format(
+                        point.balance - targetValue,
+                        'financial-with-sign',
+                      )}
                     </PrivacyFilter>
                   </FinancialText>
                 </div>

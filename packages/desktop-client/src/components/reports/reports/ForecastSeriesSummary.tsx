@@ -12,6 +12,7 @@ import { useFormat } from '#hooks/useFormat';
 
 import type { ForecastChartLine } from './balanceForecastSeries';
 import { ForecastSeriesKey } from './ForecastSeriesKey';
+import { differenceColor } from './forecastTargetDifference';
 
 export function ForecastSeriesSummary({
   lines,
@@ -197,12 +198,6 @@ function getTargetDifference(target: NextForecastTarget) {
   return target.forecastBalance === undefined
     ? undefined
     : target.forecastBalance - target.amount;
-}
-
-function differenceColor(difference: number) {
-  return difference < 0
-    ? theme.reportsNumberNegative
-    : theme.reportsNumberPositive;
 }
 
 /** One line for the dashboard card: the amount and the signed difference. */

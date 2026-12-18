@@ -3,7 +3,6 @@ import { Trans } from 'react-i18next';
 import { theme } from '@actual-app/components/theme';
 
 import { FinancialText } from '#components/FinancialText';
-import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useFormat } from '#hooks/useFormat';
 
 import type { ForecastChartLine } from './balanceForecastSeries';
@@ -45,9 +44,7 @@ export function ForecastSeriesTooltip({
               >
                 <ForecastSeriesKey index={index} name={line.name} />
                 <FinancialText>
-                  <PrivacyFilter>
-                    {format(point.balance, 'financial')}
-                  </PrivacyFilter>
+                  {format(point.balance, 'financial')}
                 </FinancialText>
               </div>
               {targetValue !== undefined && (
@@ -67,12 +64,10 @@ export function ForecastSeriesTooltip({
                       color: differenceColor(point.balance - targetValue),
                     }}
                   >
-                    <PrivacyFilter>
-                      {format(
-                        point.balance - targetValue,
-                        'financial-with-sign',
-                      )}
-                    </PrivacyFilter>
+                    {format(
+                      point.balance - targetValue,
+                      'financial-with-sign',
+                    )}
                   </FinancialText>
                 </div>
               )}

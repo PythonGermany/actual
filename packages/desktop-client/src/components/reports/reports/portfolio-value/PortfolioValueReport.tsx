@@ -39,6 +39,7 @@ import { parseNum } from './portfoliovalue-prices';
 import type { PositionType } from './portfoliovalue-prices';
 import { PortfolioValueConfiguration } from './PortfolioValueConfiguration';
 import type { PortfolioValueConfig } from './PortfolioValueConfiguration';
+import { DEFAULT_PORTFOLIO_VALUE_META } from './portfoliovalueDefaults';
 import { formatPercent } from './portfoliovalueFormat';
 import { describeGainSync, syncPortfolioGain } from './portfoliovalueGainSync';
 import type { GainScope } from './portfoliovalueGainSync';
@@ -81,16 +82,22 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
   const [_firstDayOfWeekIdx] = useSyncedPref('firstDayOfWeekIdx');
   const firstDayOfWeekIdx = _firstDayOfWeekIdx || '0';
 
-  const [config, setConfig] = useState<PortfolioValueConfig>(() => ({
-    accounts: widget?.meta?.accounts ?? [],
-    tradePattern: widget?.meta?.tradePattern,
-    priceLookupUrl: widget?.meta?.priceLookupUrl,
-    stockLookupUrl: widget?.meta?.stockLookupUrl,
-    livePrices: widget?.meta?.livePrices,
-    history: widget?.meta?.history,
-    gainAccount: widget?.meta?.gainAccount,
-    gainTag: widget?.meta?.gainTag,
-  }));
+  const [config, setConfig] = useState<PortfolioValueConfig>(() => {
+    // Opened without a widget, the report starts like a new widget.
+    const meta: PortfolioValueWidget['meta'] = widget
+      ? widget.meta
+      : DEFAULT_PORTFOLIO_VALUE_META;
+    return {
+      accounts: meta?.accounts ?? [],
+      tradePattern: meta?.tradePattern,
+      priceLookupUrl: meta?.priceLookupUrl,
+      stockLookupUrl: meta?.stockLookupUrl,
+      livePrices: meta?.livePrices,
+      history: meta?.history,
+      gainAccount: meta?.gainAccount,
+      gainTag: meta?.gainTag,
+    };
+  });
   const [prices, setPrices] = useState<Record<string, number>>(
     () => widget?.meta?.prices ?? {},
   );

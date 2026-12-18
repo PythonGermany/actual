@@ -19,6 +19,7 @@ import type {
   DashboardPageEntity,
   DashboardWidgetEntity,
   ExportImportDashboard,
+  GermanCapitalTaxWidget,
   MarkdownWidget,
 } from '@actual-app/core/types/models';
 
@@ -49,6 +50,7 @@ import {
   useUpdateDashboardWidgetsMutation,
 } from '#reports/mutations';
 
+import { DEFAULT_CAPITAL_TAX_META } from './capitaltax/capitaltax-defaults';
 import { CapitalTaxCard } from './capitaltax/CapitalTaxCard';
 import { NON_DRAGGABLE_AREA_CLASS_NAME } from './constants';
 import './overview.scss';
@@ -590,6 +592,14 @@ export function Overview({ dashboard }: OverviewProps) {
                               onAddWidget<PortfolioValueWidget>(
                                 item,
                                 DEFAULT_PORTFOLIO_VALUE_META,
+                              );
+                              return;
+                            }
+
+                            if (item === 'german-capital-tax-card') {
+                              onAddWidget<GermanCapitalTaxWidget>(
+                                item,
+                                DEFAULT_CAPITAL_TAX_META,
                               );
                               return;
                             }

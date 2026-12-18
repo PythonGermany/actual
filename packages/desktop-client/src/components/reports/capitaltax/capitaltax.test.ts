@@ -27,6 +27,7 @@ import {
   vapTotal,
 } from './capitaltax';
 import type { Group, Lot, TxnRow } from './capitaltax';
+import { DEFAULT_CAPITAL_TAX_META } from './capitaltax-defaults';
 import { computeCapitalTax, summarizePositions } from './capitaltax-positions';
 import {
   buildSaleTransactions,
@@ -658,6 +659,24 @@ describe('isinUrl', () => {
     ).toBe(
       'https://quotes.example/IE00EXAMPLE1/chart?from=2026-01-01&to=2026-01-15&y=2026',
     );
+  });
+
+  it('fills every placeholder of the default price sources', () => {
+    const { priceLookupUrl, stockPriceLookupUrl, livePrices } =
+      DEFAULT_CAPITAL_TAX_META;
+    for (const template of [
+      priceLookupUrl,
+      stockPriceLookupUrl,
+      livePrices.url,
+      livePrices.startUrl,
+    ]) {
+      const url = isinUrl('IE00EXAMPLE1', template, startPriceVars(2026));
+      expect(url).toContain('IE00EXAMPLE1');
+      expect(url).not.toMatch(/[{}]/);
+    }
+    expect(
+      isinUrl('IE00EXAMPLE1', livePrices.startUrl, startPriceVars(2026)),
+    ).toContain('dateFrom=2026-01-01&dateTo=2026-01-15');
   });
 
   it('links stocks to their own quote page, else the default', () => {

@@ -37,6 +37,7 @@ import {
   yearOf,
 } from './capitaltax';
 import type { PositionType } from './capitaltax';
+import { DEFAULT_CAPITAL_TAX_META } from './capitaltax-defaults';
 import { summarizePositions } from './capitaltax-positions';
 import type { CapitalTaxData } from './capitaltax-positions';
 import type { CapitalTaxSellConfig } from './capitaltax-sell';
@@ -95,17 +96,21 @@ export function GermanCapitalTaxReport({
   // The tax year the page edits; per-year settings are read and saved for it.
   const [taxYear] = useState(() => yearOf(monthUtils.currentDay()));
   const [config, setConfig] = useState<CapitalTaxConfig>(() => {
-    const yearly = readYearlySettings(widget?.meta ?? null, taxYear);
+    // Opened without a widget, the report starts like a new widget.
+    const meta: GermanCapitalTaxWidget['meta'] = widget
+      ? widget.meta
+      : DEFAULT_CAPITAL_TAX_META;
+    const yearly = readYearlySettings(meta, taxYear);
     return {
-      accounts: widget?.meta?.accounts ?? [],
+      accounts: meta?.accounts ?? [],
       freibetrag: yearly.freibetrag,
-      taxRate: widget?.meta?.taxRate ?? DEFAULT_TAX_RATE,
+      taxRate: meta?.taxRate ?? DEFAULT_TAX_RATE,
       basiszinsOverride: yearly.basiszinsOverride,
-      tradePattern: widget?.meta?.tradePattern,
-      ignorePattern: widget?.meta?.ignorePattern,
-      priceLookupUrl: widget?.meta?.priceLookupUrl,
-      stockPriceLookupUrl: widget?.meta?.stockPriceLookupUrl,
-      livePrices: widget?.meta?.livePrices,
+      tradePattern: meta?.tradePattern,
+      ignorePattern: meta?.ignorePattern,
+      priceLookupUrl: meta?.priceLookupUrl,
+      stockPriceLookupUrl: meta?.stockPriceLookupUrl,
+      livePrices: meta?.livePrices,
     };
   });
   const [prices, setPrices] = useState<Record<string, number>>(

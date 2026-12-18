@@ -181,8 +181,8 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
   const {
     data: forecasts,
     error,
-    isFetching,
-    isPlaceholderData,
+    isFetching: isFetchingForecast,
+    isPlaceholderData: isForecastPlaceholderData,
     isPending: isLoading,
   } = useBalanceForecastSeries({
     series: activeSeries,
@@ -363,6 +363,15 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
     }
   }
 
+  // Fetched for the requested range, alongside its forecast.
+  const targetFormulas = useForecastTargetFormulaQuery(
+    activeSeries,
+    getForecastRange(start, end, granularity).endDate,
+  );
+  const { formulaQuery } = targetFormulas;
+  // The chart moves to a new range once its balances and targets are in.
+  const isPlaceholderData =
+    isForecastPlaceholderData || targetFormulas.isPlaceholderData;
   const chartRange = isPlaceholderData
     ? committedChartRange.current
     : { start, end };
@@ -378,10 +387,6 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
     end: chartRange.end,
     granularity,
   });
-  const formulaQuery = useForecastTargetFormulaQuery(
-    activeSeries,
-    getForecastRange(chartRange.start, chartRange.end, granularity).endDate,
-  );
   const comparison = buildForecastSeriesChart({
     forecasts,
     series: activeSeries?.map((line, index) => ({
@@ -400,7 +405,8 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
     [...comparison.balances, ...comparison.targetBalances],
     formatYTick,
   );
-  const isUpdatingForecast = isFetching && isPlaceholderData;
+  const isUpdatingForecast =
+    (isFetchingForecast || targetFormulas.isFetching) && isPlaceholderData;
 
   const scheduledOccurrenceCount = countForecastScheduledOccurrences({
     forecastData: normalizedForecastData,
@@ -413,7 +419,10 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
     return <LoadingIndicator />;
   }
 
-  if (isLoading && !normalizedForecastData) {
+  if (
+    (isLoading && !normalizedForecastData) ||
+    targetFormulas.isInitialLoading
+  ) {
     return <LoadingIndicator />;
   }
 

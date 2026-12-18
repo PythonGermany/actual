@@ -93,8 +93,8 @@ export function BalanceForecastCard({
   const {
     data: forecasts,
     error,
-    isFetching,
-    isPlaceholderData,
+    isFetching: isFetchingForecast,
+    isPlaceholderData: isForecastPlaceholderData,
     isPending: isLoading,
   } = useBalanceForecastSeries({
     series,
@@ -121,6 +121,17 @@ export function BalanceForecastCard({
   const onCardHover = () => setIsCardHovered(true);
   const onCardHoverEnd = () => setIsCardHovered(false);
 
+  // Fetched for the requested range, alongside its forecast.
+  const targetFormulas = useForecastTargetFormulaQuery(
+    series,
+    getForecastRange(start, end, granularity).endDate,
+  );
+  const { formulaQuery } = targetFormulas;
+  // The chart moves to a new range once its balances and targets are in.
+  const isPlaceholderData =
+    isForecastPlaceholderData || targetFormulas.isPlaceholderData;
+  const isLoadingChart =
+    (isLoading && !normalizedForecastData) || targetFormulas.isInitialLoading;
   const chartRange = isPlaceholderData
     ? committedChartRange.current
     : { start, end };
@@ -136,10 +147,6 @@ export function BalanceForecastCard({
     end: chartRange.end,
     granularity,
   });
-  const formulaQuery = useForecastTargetFormulaQuery(
-    series,
-    getForecastRange(chartRange.start, chartRange.end, granularity).endDate,
-  );
   const comparison = buildForecastSeriesChart({
     forecasts,
     series: series?.map((line, index) => ({
@@ -158,7 +165,8 @@ export function BalanceForecastCard({
   const hasNegativeBalance = comparison.balances.some(balance => balance < 0);
   const zeroCrossingGradientOffset = getZeroCrossingGradientOffset(chartData);
   const gradientId = `balance-forecast-card-line-gradient-${widgetId}`;
-  const isUpdatingForecast = isFetching && isPlaceholderData;
+  const isUpdatingForecast =
+    (isFetchingForecast || targetFormulas.isFetching) && isPlaceholderData;
   const todayReferenceDate =
     granularity === 'Daily'
       ? monthUtils.currentDay()
@@ -255,7 +263,7 @@ export function BalanceForecastCard({
           )}
         </View>
 
-        {series && !errorMessage && (
+        {series && !errorMessage && !isLoadingChart && (
           <View style={{ padding: '0 20px', minHeight: 0, flexShrink: 1 }}>
             <ForecastSeriesSummary
               lines={comparison.lines}
@@ -265,7 +273,7 @@ export function BalanceForecastCard({
           </View>
         )}
 
-        {isLoading && !normalizedForecastData ? (
+        {isLoadingChart ? (
           <LoadingIndicator />
         ) : errorMessage ? (
           <View style={{ height: 120, padding: 20 }}>

@@ -67,6 +67,8 @@ import { MissingReportCard } from './reports/MissingReportCard';
 import { MonteCarloCard } from './reports/monte-carlo/MonteCarloCard';
 import { NetWorthCard } from './reports/NetWorthCard';
 import { PortfolioValueCard } from './reports/portfolio-value/PortfolioValueCard';
+import { DEFAULT_PORTFOLIO_VALUE_META } from './reports/portfolio-value/portfoliovalueDefaults';
+import type { PortfolioValueWidget } from './reports/portfolio-value/portfoliovalueTypes';
 import { usePortfolioValueMenuItems } from './reports/portfolio-value/usePortfolioValueMenuItems';
 import { SankeyCard } from './reports/SankeyCard';
 import { SpendingCard } from './reports/SpendingCard';
@@ -579,6 +581,14 @@ export function Overview({ dashboard }: OverviewProps) {
                               onAddWidget<MarkdownWidget>(item, {
                                 content: `### ${t('Text Widget')}\n\n${t('Edit this widget to change the **markdown** content.')}`,
                               });
+                              return;
+                            }
+
+                            if (item === 'portfolio-value-card') {
+                              onAddWidget<PortfolioValueWidget>(
+                                item,
+                                DEFAULT_PORTFOLIO_VALUE_META,
+                              );
                               return;
                             }
 

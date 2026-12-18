@@ -23,6 +23,7 @@ import {
   toDay,
 } from './portfoliovalue-prices';
 import { toTxnRows } from './portfoliovalue-spreadsheet';
+import { DEFAULT_PORTFOLIO_VALUE_META } from './portfoliovalueDefaults';
 
 const A = 'IE00EXAMPLE1';
 const B = 'DE00EXAMPLE2';
@@ -413,6 +414,25 @@ describe('price helpers', () => {
       }),
     ).toBe(`https://quotes.example/${A}?from=2026-01-01`);
     expect(isinUrl(A, '  ')).toBeNull();
+  });
+
+  it('fills every placeholder of the default price sources', () => {
+    const { priceLookupUrl, stockLookupUrl, livePrices, history } =
+      DEFAULT_PORTFOLIO_VALUE_META;
+    const vars = { from: '2026-01-01', to: '2026-02-01' };
+    for (const template of [
+      priceLookupUrl,
+      stockLookupUrl,
+      livePrices.url,
+      history.url,
+    ]) {
+      const url = isinUrl(A, template, vars);
+      expect(url).toContain(A);
+      expect(url).not.toMatch(/[{}]/);
+    }
+    expect(isinUrl(A, history.url, vars)).toContain(
+      'dateFrom=2026-01-01&dateTo=2026-02-01',
+    );
   });
 
   it('names the site of a lookup URL', () => {

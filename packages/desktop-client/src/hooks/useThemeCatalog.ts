@@ -2,7 +2,22 @@ import { useEffect, useState } from 'react';
 
 import type { CatalogTheme } from '#style/customThemes';
 
-const CATALOG_URL = `https://raw.githubusercontent.com/actualbudget/actual/${import.meta.env.REACT_APP_BRANCH || 'master'}/packages/desktop-client/src/data/customThemeCatalog.json`;
+/**
+ * Catalog location, first match wins:
+ *
+ * 1. `REACT_APP_THEME_CATALOG_URL` - explicit override, e.g. a fork's catalog
+ *    set at build time.
+ * 2. The committed file on `master` (or the Netlify review branch).
+ */
+export function getThemeCatalogUrl(): string {
+  const override = import.meta.env.REACT_APP_THEME_CATALOG_URL;
+  if (override) {
+    return override;
+  }
+
+  const branch = import.meta.env.REACT_APP_BRANCH || 'master';
+  return `https://raw.githubusercontent.com/actualbudget/actual/${branch}/packages/desktop-client/src/data/customThemeCatalog.json`;
+}
 
 /**
  * Custom hook to fetch and manage the theme catalog from GitHub.
@@ -18,7 +33,7 @@ export function useThemeCatalog() {
       setError(null);
 
       try {
-        const response = await fetch(CATALOG_URL);
+        const response = await fetch(getThemeCatalogUrl());
 
         if (!response.ok) {
           throw new Error(`Failed to fetch catalog: ${response.statusText}`);

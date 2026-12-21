@@ -28,6 +28,7 @@ export function buildForecastSeriesChart({
     const points = buildBalanceForecastChartData(options);
     return {
       id,
+      forecast,
       name: series?.find(line => line.id === id)?.name ?? '',
       dataKey: index === 0 ? 'balance' : `series${index}`,
       points,

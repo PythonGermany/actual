@@ -43,6 +43,7 @@ import { computePadding } from '#components/reports/graphs/util/computePadding';
 import { Header } from '#components/reports/Header';
 import { LoadingIndicator } from '#components/reports/LoadingIndicator';
 import { BalanceForecastContributors } from '#components/reports/reports/BalanceForecastContributors';
+import { BalanceForecastLineContributors } from '#components/reports/reports/BalanceForecastLineContributors';
 import { useAccounts } from '#hooks/useAccounts';
 import { useBalanceForecastSeries } from '#hooks/useBalanceForecast';
 import { useDashboardWidget } from '#hooks/useDashboardWidget';
@@ -842,8 +843,16 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
                   </>
                 ) : null}
               </div>
-              {!isTrackingBudgetForecast &&
-                !activeSeries &&
+              {activeSeries ? (
+                <BalanceForecastLineContributors
+                  lines={comparison.lines}
+                  start={chartRange.start}
+                  end={chartRange.end}
+                  granularity={granularity}
+                  isUpdating={isUpdatingForecast}
+                />
+              ) : (
+                !isTrackingBudgetForecast &&
                 normalizedForecastData && (
                   <BalanceForecastContributors
                     forecast={normalizedForecastData}
@@ -852,7 +861,8 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
                     granularity={granularity}
                     isUpdating={isUpdatingForecast}
                   />
-                )}
+                )
+              )}
             </>
           ) : (
             <div

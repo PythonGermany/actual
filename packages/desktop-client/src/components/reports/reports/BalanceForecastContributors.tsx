@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Trans } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
@@ -10,15 +11,21 @@ import type { ForecastResult } from '@actual-app/core/types/models/forecast';
 
 import { ForecastAmount } from '#components/reports/reports/ForecastAmount';
 import { ForecastContributorsTable } from '#components/reports/reports/ForecastContributorsTable';
+import { ForecastSeriesKey } from '#components/reports/reports/ForecastSeriesKey';
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
-type BalanceForecastContributorsProps = {
-  forecast: ForecastResult;
+export type ForecastContributorsRangeProps = {
   start: string;
   end: string;
   granularity: 'Daily' | 'Monthly';
   isUpdating: boolean;
+};
+
+type BalanceForecastContributorsProps = ForecastContributorsRangeProps & {
+  forecast: ForecastResult;
+  // Set when the section explains one line of a multi-line forecast
+  line?: { index: number; name: string };
 };
 
 export function BalanceForecastContributors({
@@ -27,8 +34,10 @@ export function BalanceForecastContributors({
   end,
   granularity,
   isUpdating,
+  line,
 }: BalanceForecastContributorsProps) {
   const dispatch = useDispatch();
+  const headingId = useId();
   const { startDate, endDate } = getForecastRange(start, end, granularity);
   const summary = summarizeForecastContributors(
     forecast.dataPoints,
@@ -45,26 +54,18 @@ export function BalanceForecastContributors({
 
   return (
     <section
-      aria-labelledby="forecast-contributors-heading"
+      aria-labelledby={headingId}
       aria-busy={isUpdating}
       data-testid="forecast-contributors"
-      style={{ marginTop: 24, opacity: isUpdating ? 0.45 : 1 }}
+      style={{ marginTop: line ? 16 : 24, opacity: isUpdating ? 0.45 : 1 }}
     >
-      <h2
-        id="forecast-contributors-heading"
-        style={{ fontSize: 16, margin: '0 0 8px' }}
-      >
-        <Trans>What drives this forecast?</Trans>
-      </h2>
-      <View
-        style={{ color: theme.pageTextLight, fontSize: 12, marginBottom: 12 }}
-      >
-        <Trans>
-          Upcoming schedules follow this report's range and filters. Select a
-          schedule to edit it. Recorded occurrences are excluded from scheduled
-          changes; transfers between included accounts cancel out.
-        </Trans>
-      </View>
+      {line ? (
+        <h3 id={headingId} style={{ fontSize: 14, margin: '0 0 8px' }}>
+          <ForecastSeriesKey index={line.index} name={line.name} />
+        </h3>
+      ) : (
+        <BalanceForecastContributorsIntro headingId={headingId} />
+      )}
       <dl
         style={{
           display: 'flex',
@@ -134,5 +135,38 @@ export function BalanceForecastContributors({
         </View>
       )}
     </section>
+  );
+}
+
+export function BalanceForecastContributorsIntro({
+  headingId,
+  isPerLine = false,
+}: {
+  headingId: string;
+  isPerLine?: boolean;
+}) {
+  return (
+    <>
+      <h2 id={headingId} style={{ fontSize: 16, margin: '0 0 8px' }}>
+        <Trans>What drives this forecast?</Trans>
+      </h2>
+      <View
+        style={{ color: theme.pageTextLight, fontSize: 12, marginBottom: 12 }}
+      >
+        {isPerLine ? (
+          <Trans>
+            Upcoming schedules follow each line's range and filters. Select a
+            schedule to edit it. Recorded occurrences are excluded from
+            scheduled changes; transfers between included accounts cancel out.
+          </Trans>
+        ) : (
+          <Trans>
+            Upcoming schedules follow this report's range and filters. Select a
+            schedule to edit it. Recorded occurrences are excluded from
+            scheduled changes; transfers between included accounts cancel out.
+          </Trans>
+        )}
+      </View>
+    </>
   );
 }

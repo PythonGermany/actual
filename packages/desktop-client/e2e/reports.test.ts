@@ -177,7 +177,6 @@ test.describe('Reports', () => {
         ).toBeVisible();
       }
 
-      await expect(page.getByTestId('forecast-contributors')).toHaveCount(0);
       await selectAccounts(1, ['Capital One Checking']);
       await page.getByRole('button', { name: 'Add line', exact: true }).click();
       await page
@@ -210,7 +209,15 @@ test.describe('Reports', () => {
         .getByRole('button', { name: 'Hide line editor', exact: true })
         .click();
       await expect(page.locator('.recharts-line-curve')).toHaveCount(3);
-      const summary = page.getByRole('table');
+      const contributors = page.getByTestId('forecast-contributors');
+      await expect(contributors).toHaveCount(3);
+      await expect(
+        contributors.nth(1).getByRole('heading', { name: 'Card', exact: true }),
+      ).toBeVisible();
+      const summary = page.getByRole('table', {
+        name: 'Forecast lines',
+        exact: true,
+      });
       const endingBalances = await summary
         .locator('tbody tr td:first-of-type')
         .allTextContents();
@@ -221,9 +228,7 @@ test.describe('Reports', () => {
       expect(combined).toBe(checking + cardBalance);
       const beforeSave = await summary.innerText();
       await page.reload();
-      await expect
-        .poll(() => page.getByRole('table').innerText())
-        .toBe(beforeSave);
+      await expect.poll(() => summary.innerText()).toBe(beforeSave);
       await expect(page.locator('.recharts-line-curve')).toHaveCount(3);
       await expect(page.getByRole('main')).toMatchThemeScreenshots();
       await page

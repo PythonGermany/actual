@@ -1,4 +1,4 @@
-import { Trans } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -19,10 +19,12 @@ export function ForecastSeriesSummary({
   compact?: boolean;
   isHovered?: boolean;
 }) {
+  const { t } = useTranslation();
   const format = useFormat();
   return (
     <View style={{ overflow: 'auto', marginBottom: compact ? 4 : 16 }}>
       <table
+        aria-label={t('Forecast lines')}
         style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
       >
         <thead>

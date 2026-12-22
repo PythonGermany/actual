@@ -24,6 +24,7 @@ import * as notificationsSlice from './notifications/notificationsSlice';
 import * as prefsSlice from './prefs/prefsSlice';
 import { aqlQuery } from './queries/aqlQuery';
 import { configureAppStore } from './redux/store';
+import { loadStartupThemePrefs } from './style/startupTheme';
 import * as transactionsSlice from './transactions/transactionsSlice';
 import { redo, undo } from './undo';
 import * as usersSlice from './users/usersSlice';
@@ -39,6 +40,9 @@ const queryClient = new QueryClient({
 window.__TANSTACK_QUERY_CLIENT__ = queryClient;
 
 const store = configureAppStore({ queryClient });
+
+// Render with the last used theme until the backend has loaded the real prefs.
+store.dispatch(prefsSlice.mergeGlobalPrefs(loadStartupThemePrefs()));
 
 const boundActions = bindActionCreators(
   {

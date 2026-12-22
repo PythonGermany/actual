@@ -111,8 +111,16 @@
       #root {
         height: 100%;
       }
+      /* Shown until the app renders. The defaults are the page backgrounds of
+         the light and dark theme. */
       body {
         overflow: hidden;
+        background-color: var(--startup-background, #e8ecf0);
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background-color: var(--startup-background, #080811);
+        }
       }
 
       .cm-theme-dark {
@@ -123,6 +131,7 @@
         height: 100%;
       }
     </style>
+    <script src="/static/startup-theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

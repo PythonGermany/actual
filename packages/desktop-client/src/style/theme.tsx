@@ -19,6 +19,7 @@ import {
   usesRedesignSidebarPalette,
   validateThemeCssSafely,
 } from './customThemes';
+import { useSaveStartupTheme } from './startupTheme';
 
 const themes = {
   light: { name: 'Light', colors: lightThemeCss },
@@ -170,6 +171,7 @@ export function ThemeStyle() {
  */
 export function CustomThemeStyle() {
   useMigrateLegacyOverride();
+  useSaveStartupTheme();
   const [activeTheme] = useTheme();
   const [installedCustomLightThemeJson] = useGlobalPref(
     'installedCustomLightTheme',

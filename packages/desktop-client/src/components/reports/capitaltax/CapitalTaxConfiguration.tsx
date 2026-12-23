@@ -258,7 +258,7 @@ export function CapitalTaxConfiguration({
                   aria-label={t('Tax rate (%)')}
                   scale={100}
                   min={0}
-                  max={1}
+                  max={100}
                   step={0.001}
                   onCommit={value =>
                     onConfigChange({ taxRate: value ?? DEFAULT_TAX_RATE })
@@ -288,9 +288,9 @@ export function CapitalTaxConfiguration({
                   placeholder={latestKnownPercent}
                   scale={100}
                   allowEmpty
-                  min={-0.1}
-                  max={0.2}
-                  step={0.0001}
+                  min={-10}
+                  max={20}
+                  step={0.01}
                   onCommit={value =>
                     onConfigChange({
                       // Matching the built-in rate needs no override.

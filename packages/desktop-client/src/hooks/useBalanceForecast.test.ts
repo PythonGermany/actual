@@ -7,7 +7,7 @@ import type {
   ForecastResult,
   ForecastSeries,
 } from '@actual-app/core/types/models/forecast';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TestProviders } from '#mocks';
@@ -415,6 +415,46 @@ describe('useBalanceForecastSeries while refetching', () => {
       expect(generate).not.toHaveBeenCalled();
     },
   );
+
+  it('updates all lines together when the date range changes', async () => {
+    const { result, rerender } = renderHook(
+      (dates: typeof params) => useBalanceForecastSeries({ ...dates, series }),
+      { initialProps: params, wrapper: TestProviders },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const previousData = result.current.data;
+
+    const completeByAccount = new Map<string, () => void>();
+    initServer({
+      'forecast/generate': ({ accountIds = [] }) =>
+        new Promise<ForecastResult>(resolve => {
+          completeByAccount.set(accountIds[0], () => resolve(updatedForecast));
+        }),
+    });
+    async function completeLine(account: string) {
+      await act(async () => {
+        completeByAccount.get(account)?.();
+        // Query results reach the hook in a later task.
+        await new Promise(resolve => setTimeout(resolve, 10));
+      });
+    }
+    // A second change before the first finishes must not mix them either.
+    for (const endDate of ['2024-04-30', '2024-05-31']) {
+      completeByAccount.clear();
+      rerender({ ...params, endDate });
+      await waitFor(() => expect(completeByAccount.size).toBe(2));
+
+      await completeLine('checking');
+      expect(result.current.isPlaceholderData).toBe(true);
+      expect(result.current.data).toEqual(previousData);
+    }
+
+    await completeLine('card');
+    expect(result.current.isPlaceholderData).toBe(false);
+    expect(result.current.data).toEqual(
+      series.map(({ id }) => ({ id, forecast: updatedForecast })),
+    );
+  });
 
   it('recomputes only the line that changed', async () => {
     const { result, rerender } = renderHook(

@@ -58,8 +58,9 @@ export function useBalanceForecastSeries({
   ...params
 }: UseBalanceForecastParams & { series?: ForecastSeries[] }) {
   const requests = buildBalanceForecastSeriesRequests(series, params);
-  // useQueries starts a new observer when a line's key changes, so it has
-  // no previous data of its own to keep showing.
+  // The last results with every line up to date. useQueries starts a new
+  // observer when a line's key changes, so it has no previous data of its own
+  // to keep showing.
   const previousLines = useRef(new Map<string, ForecastLineResult>());
 
   // One query per line, so editing a line recomputes only that line.
@@ -75,14 +76,14 @@ export function useBalanceForecastSeries({
       placeholderData: () => previousLines.current.get(id),
       enabled,
     })),
-    combine: combineLineResults,
+    combine: results => combineLineResults(results, previousLines.current),
   });
-  const lines = result.data;
+  const { data: lines, isPlaceholderData } = result;
   useEffect(() => {
-    if (lines) {
+    if (lines && !isPlaceholderData) {
       previousLines.current = new Map(lines.map(line => [line.id, line]));
     }
-  }, [lines, previousLines]);
+  }, [lines, isPlaceholderData, previousLines]);
   const onSyncEvent = useEffectEvent((event: ServerEvents['sync-event']) => {
     if (
       enabled &&
@@ -114,24 +115,31 @@ type ForecastLineResult = { id: string; forecast: ForecastResult };
 
 /**
  * Present the per-line queries as one result. The comparison has data only
- * once every line has a result, current or kept from before an edit.
+ * once every line has a result, current or kept from before an edit. Until all
+ * lines are up to date, each keeps its previous result, so lines for different
+ * date ranges are never shown together.
  */
 function combineLineResults(
   results: Array<UseQueryResult<ForecastLineResult>>,
+  previousLines: ReadonlyMap<string, ForecastLineResult>,
 ) {
+  const isPlaceholderData = results.some(line => line.isPlaceholderData);
   const data: ForecastLineResult[] = [];
   for (const line of results) {
     if (line.data === undefined) {
       break;
     }
-    data.push(line.data);
+    const previous = isPlaceholderData
+      ? previousLines.get(line.data.id)
+      : undefined;
+    data.push(previous ?? line.data);
   }
   return {
     data: data.length === results.length ? data : undefined,
     error: results.find(line => line.error)?.error ?? null,
     isFetching: results.some(line => line.isFetching),
     isPending: results.some(line => line.isPending),
-    isPlaceholderData: results.some(line => line.isPlaceholderData),
+    isPlaceholderData,
     isSuccess: results.every(line => line.isSuccess),
     refetch: () => Promise.all(results.map(line => line.refetch())),
   };

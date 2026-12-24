@@ -99,6 +99,7 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
   const locale = useLocale();
   const dispatch = useDispatch();
   const { data: accounts = [] } = useAccounts();
+  const [firstDayOfWeekIdx] = useSyncedPref('firstDayOfWeekIdx');
   const [budgetTypePref] = useSyncedPref('budgetType');
   const budgetType = budgetTypePref === 'tracking' ? 'tracking' : 'envelope';
 
@@ -519,6 +520,7 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
               : (allMonths[0]?.name ?? monthUtils.addMonths(currentMonth, 24))
           }
           mode={mode}
+          firstDayOfWeekIdx={firstDayOfWeekIdx}
           onChangeDates={onChangeDates}
           showFutureRange
           granularities={
@@ -544,6 +546,7 @@ function BalanceForecastInner({ widget }: BalanceForecastInnerProps) {
           granularities={['month', 'day']}
           dateRangePresets={dateRangePresets}
           mode={mode}
+          firstDayOfWeekIdx={firstDayOfWeekIdx}
           onChangeDates={onChangeDates}
           filters={conditions}
           onApply={onApplyFilter}

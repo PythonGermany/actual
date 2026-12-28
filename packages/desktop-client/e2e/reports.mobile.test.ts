@@ -62,6 +62,39 @@ test.describe('Mobile Reports', () => {
     await expect(errorFallback).not.toBeVisible();
   });
 
+  test('net worth graph shows its tooltip on tap in trend and stacked mode', async () => {
+    const reportsPage = await navigation.goToReportsPage();
+    await reportsPage.waitToLoad();
+    await reportsPage.goToNetWorthPage();
+    await page.setViewportSize({ width: 350, height: 600 });
+    // The layout switch is debounced, and only the mobile header has this button
+    await expect(
+      page.getByRole('button', { name: 'Back', exact: true }),
+    ).toBeVisible();
+
+    const chart = page.locator('.recharts-wrapper');
+    const tooltip = page.locator('.recharts-tooltip-wrapper');
+
+    async function expectTooltipOnTap(text: string) {
+      await chart.scrollIntoViewIfNeeded();
+      await chart.tap();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toContainText(text);
+      await expect
+        .poll(async () => {
+          const box = await tooltip.boundingBox();
+          return box !== null && box.x >= 0 && box.x + box.width <= 350;
+        })
+        .toBe(true);
+    }
+
+    await expectTooltipOnTap('Assets:');
+
+    await page.getByRole('button', { name: 'Change mode' }).click();
+    await page.getByRole('button', { name: 'Stacked', exact: true }).click();
+    await expectTooltipOnTap('Total');
+  });
+
   test('fit-to-card amounts stay inside the card with enlarged mobile text', async () => {
     const reports = await navigation.goToReportsPage();
     await reports.waitToLoad();

@@ -381,7 +381,6 @@ function NetWorthInner({ widget }: NetWorthInnerProps) {
         <NetWorthGraph
           graphData={data.graphData}
           accounts={data.accounts}
-          showTooltip={!isNarrowWidth}
           interval={interval}
           mode={graphMode}
         />

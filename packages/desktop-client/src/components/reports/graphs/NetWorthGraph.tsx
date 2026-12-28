@@ -3,7 +3,6 @@ import React, { useId, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { AlignedText } from '@actual-app/components/aligned-text';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import type { CSSProperties } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { css } from '@emotion/css';
@@ -34,6 +33,7 @@ import { usePrivacyMode } from '#hooks/usePrivacyMode';
 import { computePadding } from './util/computePadding';
 
 const PARSE_REFERENCE_DATE = new Date(0);
+const Y_AXIS_WIDTH = 60;
 
 type NetWorthDataPoint = {
   x: string;
@@ -261,9 +261,6 @@ export function NetWorthGraph({
   const [isTooltipActive, setIsTooltipActive] = useState(false);
   const [hoveredAccountId, setHoveredAccountId] = useState<string | null>(null);
 
-  const { isNarrowWidth } = useResponsive();
-  const effectiveShowTooltip = showTooltip && !isNarrowWidth;
-
   // Use more aggressive smoothening for high-frequency data
   const interpolationType =
     interval === 'Daily' || interval === 'Weekly' ? 'basis' : 'monotone';
@@ -344,6 +341,14 @@ export function NetWorthGraph({
       .map(point => point.x);
   }, [interval, dateFormat, graphData.data]);
 
+  const leftMargin = compact
+    ? 0
+    : computePadding(
+        graphData.data.map(item => item.y),
+        value => format(value, 'financial-no-decimals'),
+      );
+  const plotLeft = leftMargin + (compact ? 0 : Y_AXIS_WIDTH);
+
   return (
     <Container
       style={{
@@ -372,18 +377,11 @@ export function NetWorthGraph({
               margin={{
                 top: 0,
                 right: 0,
-                left: compact
-                  ? 0
-                  : computePadding(
-                      graphData.data.map(item => item.y),
-                      value => format(value, 'financial-no-decimals'),
-                    ),
+                left: leftMargin,
                 bottom: 0,
               }}
               onMouseMove={() =>
-                effectiveShowTooltip &&
-                !isTooltipActive &&
-                setIsTooltipActive(true)
+                showTooltip && !isTooltipActive && setIsTooltipActive(true)
               }
             >
               {compact ? null : (
@@ -399,19 +397,23 @@ export function NetWorthGraph({
               <YAxis
                 dataKey={mode === 'trend' ? 'y' : undefined}
                 domain={mode === 'trend' ? ['auto', 'auto'] : undefined}
+                width={Y_AXIS_WIDTH}
                 hide={compact}
                 tickFormatter={tickFormatter}
                 tick={{ fill: theme.pageText }}
                 tickLine={{ stroke: theme.pageText }}
               />
-              {effectiveShowTooltip && mode === 'trend' && (
+              {/* Recharts keeps tooltips right of the Y axis, so one wider than
+              the plot area would run off narrow screens */}
+              {showTooltip && mode === 'trend' && (
                 <Tooltip
                   content={props => <TrendTooltip {...props} style={style} />}
                   formatter={numberFormatterTooltip}
                   isAnimationActive={false}
+                  wrapperStyle={{ maxWidth: width - plotLeft }}
                 />
               )}
-              {effectiveShowTooltip && mode === 'stacked' && (
+              {showTooltip && mode === 'stacked' && (
                 <Tooltip
                   content={props => (
                     <StackedTooltip
@@ -423,7 +425,11 @@ export function NetWorthGraph({
                     />
                   )}
                   isAnimationActive={false}
-                  wrapperStyle={{ zIndex: 9999, pointerEvents: 'auto' }}
+                  wrapperStyle={{
+                    zIndex: 9999,
+                    pointerEvents: 'auto',
+                    maxWidth: width - plotLeft,
+                  }}
                 />
               )}
 

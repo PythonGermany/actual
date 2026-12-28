@@ -4,7 +4,9 @@
   transition: none;
 }
 
-.react-grid-item:hover {
+// Dragging on a touch screen shows a tooltip without hovering the card
+.react-grid-item:hover,
+.react-grid-item:has(.recharts-tooltip-wrapper > :not(:empty)) {
   z-index: 1;
 }
 

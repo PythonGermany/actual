@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Block } from '@actual-app/components/block';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { styles } from '@actual-app/components/styles';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
@@ -45,7 +44,6 @@ export function NetWorthCard({
 }: NetWorthCardProps) {
   const locale = useLocale();
   const { t } = useTranslation();
-  const { isNarrowWidth } = useResponsive();
   const [_firstDayOfWeekIdx] = useSyncedPref('firstDayOfWeekIdx');
   const firstDayOfWeekIdx = _firstDayOfWeekIdx || '0';
   const format = useFormat();
@@ -158,7 +156,7 @@ export function NetWorthCard({
             graphData={data.graphData}
             accounts={data.accounts}
             compact
-            showTooltip={!isEditing && !isNarrowWidth}
+            showTooltip={!isEditing}
             interval={meta?.interval || 'Monthly'}
             mode={meta?.mode || 'trend'}
             style={{ height: 'auto', flex: 1 }}

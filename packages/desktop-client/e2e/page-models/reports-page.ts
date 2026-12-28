@@ -73,6 +73,11 @@ export class ReportsPage {
     return card;
   }
 
+  /** The dashboard card titled `name`, brought into view */
+  async getDashboardCard(name: RegExp) {
+    return this.scrollDashboardCardIntoView(name);
+  }
+
   async goToBalanceForecastPage() {
     const gridItems = this.pageContent.locator('.react-grid-item');
     const count = await gridItems.count();

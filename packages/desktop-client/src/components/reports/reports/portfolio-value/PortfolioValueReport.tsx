@@ -431,7 +431,6 @@ export function PortfolioValueReport({ widget }: PortfolioValueReportProps) {
                 <PortfolioValueGraph
                   points={data.points}
                   granularity={data.granularity}
-                  showTooltip={!isNarrowWidth}
                   style={{ height: 300 }}
                 />
               </View>

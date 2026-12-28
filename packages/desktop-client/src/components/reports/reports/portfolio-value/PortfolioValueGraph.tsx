@@ -28,6 +28,9 @@ import { usePrivacyMode } from '#hooks/usePrivacyMode';
 import type { Granularity, PortfolioPoint } from './portfoliovalue';
 import { formatPercent } from './portfoliovalueFormat';
 
+const Y_AXIS_WIDTH = 60;
+const TOOLTIP_MIN_WIDTH = 220;
+
 type ChartPoint = PortfolioPoint & { x: string; label: string };
 
 type PortfolioValueGraphProps = {
@@ -61,6 +64,14 @@ export function PortfolioValueGraph({
   const tickFormatter = (tick: number) =>
     privacyMode ? '...' : format(Math.round(tick), 'financial-no-decimals');
 
+  const leftMargin = compact
+    ? 0
+    : computePadding(
+        data.flatMap(p => [p.value, p.invested]),
+        value => format(value, 'financial-no-decimals'),
+      );
+  const plotLeft = leftMargin + (compact ? 0 : Y_AXIS_WIDTH);
+
   return (
     <Container
       style={{
@@ -79,12 +90,7 @@ export function PortfolioValueGraph({
             margin={{
               top: 0,
               right: 0,
-              left: compact
-                ? 0
-                : computePadding(
-                    data.flatMap(p => [p.value, p.invested]),
-                    value => format(value, 'financial-no-decimals'),
-                  ),
+              left: leftMargin,
               bottom: 0,
             }}
           >
@@ -99,15 +105,22 @@ export function PortfolioValueGraph({
             />
             <YAxis
               domain={['auto', 'auto']}
+              width={Y_AXIS_WIDTH}
               hide={compact}
               tickFormatter={tickFormatter}
               tick={{ fill: theme.pageText }}
               tickLine={{ stroke: theme.pageText }}
             />
+            {/* Recharts keeps tooltips right of the Y axis, so one wider than
+            the plot area would run off narrow screens */}
             {showTooltip && (
               <Tooltip
                 content={props => <PortfolioTooltip {...props} />}
                 isAnimationActive={false}
+                wrapperStyle={{
+                  minWidth: Math.min(TOOLTIP_MIN_WIDTH, width - plotLeft),
+                  maxWidth: width - plotLeft,
+                }}
               />
             )}
             <Area
@@ -156,7 +169,6 @@ function PortfolioTooltip({ active, payload }: TooltipContentProps) {
         backgroundColor: theme.menuBackground,
         color: theme.menuItemText,
         padding: 10,
-        minWidth: 220,
       })}
     >
       <div style={{ marginBottom: 10 }}>

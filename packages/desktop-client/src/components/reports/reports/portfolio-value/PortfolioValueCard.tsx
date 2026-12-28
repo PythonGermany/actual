@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Block } from '@actual-app/components/block';
-import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -46,7 +45,6 @@ function PortfolioValueCardInner({
 }: PortfolioValueCardProps) {
   const { t } = useTranslation();
   const format = useFormat();
-  const { isNarrowWidth } = useResponsive();
   const [nameMenuOpen, setNameMenuOpen] = useState(false);
   const [isCardHovered, setIsCardHovered] = useState(false);
 
@@ -145,7 +143,7 @@ function PortfolioValueCardInner({
             points={data.points}
             granularity={data.granularity}
             compact
-            showTooltip={!isEditing && !isNarrowWidth}
+            showTooltip={!isEditing}
             style={{ height: 'auto', flex: 1 }}
           />
         ) : (
